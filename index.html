@@ -1096,6 +1096,43 @@
             document.getElementById('badge-mov-count').textContent = appState.movements.length;
         }
 
+        function formatNumber(val, decimals = 2) {
+            const num = Number(val) || 0;
+            return num.toLocaleString('fr-FR', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function formatDA(val) {
+            const num = Number(val) || 0;
+            return num.toLocaleString('fr-FR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }) + ' DA';
+        }
+
+        function updateItemStockInline(code, rawVal) {
+            if (!hasPermission('STOCK_EDIT')) {
+                showToast(`Le rôle ${appState.activeRole} ne peut pas modifier les stocks.`, "error");
+                renderItemsTable();
+                return;
+            }
+            const item = getItemByCode(code);
+            if (!item) return;
+            const parsed = parseFrenchNumber(rawVal);
+            if (isNaN(parsed) || parsed < 0) {
+                showToast("Quantité de stock invalide.", "error");
+                renderItemsTable();
+                return;
+            }
+            item.stock = parsed;
+            saveState();
+            renderKpis();
+            renderItemsTable();
+            showToast(`Stock de ${item.code} mis à jour (${formatNumber(parsed, 3)} ${item.unit}).`, "success");
+        }
+
         function renderItemsTable() {
             const searchInput = document.getElementById('search-item-input');
             const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
