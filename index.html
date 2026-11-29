@@ -489,11 +489,14 @@
         <!-- ===================================================================== -->
         <section id="tab-movements" class="tab-content space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Saisie d'un mouvement manuel (Réception, Transfert, Ajustement) -->
-                <div class="lg:col-span-4 space-y-4">
+                <!-- Saisie d'un mouvement multi-articles (Réception, Livraison, Transfert, Ajustement) -->
+                <div class="lg:col-span-5 space-y-4">
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                        <h2 class="text-base font-bold text-slate-800 mb-1">Nouveau Mouvement de Stock</h2>
-                        <p class="text-xs text-slate-500 mb-4">Enregistre une entrée, une livraison client, un transfert ou un ajustement (table <code>stock_movement</code>)</p>
+                        <div class="flex items-center justify-between mb-1">
+                            <h2 class="text-base font-bold text-slate-800">Nouveau Mouvement de Stock</h2>
+                            <button type="button" onclick="clearMovementSelection()" class="text-xs text-slate-500 hover:text-indigo-600 font-medium underline">Tout vider</button>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4">Enregistre une entrée, une livraison client, un transfert ou un ajustement sur plusieurs articles à la fois (table <code>stock_movement</code>)</p>
 
                         <form onsubmit="recordManualMovement(event)" class="space-y-3">
                             <div>
@@ -506,21 +509,46 @@
                                 </select>
                             </div>
 
+                            <!-- Liste déroulante multi-sélection d'articles -->
                             <div>
-                                <label id="mov-article-label" class="block text-xs font-semibold text-slate-700 mb-1">Article concerné *</label>
-                                <select id="mov-article-code" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                                <label id="mov-article-label" class="block text-xs font-semibold text-slate-700 mb-1">Articles concernés (Multi-sélection) *</label>
+                                <div class="relative" id="mov-dropdown-wrapper">
+                                    <button type="button" onclick="toggleMovDropdown()" class="w-full bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold px-3 py-2.5 rounded-lg border border-slate-300 transition flex items-center justify-between gap-2">
+                                        <span class="flex items-center gap-2">
+                                            <i class="fa-solid fa-list-check text-indigo-600"></i>
+                                            <span id="mov-dropdown-btn-label">Choisir un ou plusieurs articles...</span>
+                                        </span>
+                                        <span class="flex items-center gap-1.5">
+                                            <span id="mov-selected-badge" class="bg-indigo-600 text-white text-[11px] px-2 py-0.5 rounded-full">0</span>
+                                            <i class="fa-solid fa-chevron-down text-slate-400"></i>
+                                        </span>
+                                    </button>
+
+                                    <div id="mov-dropdown-menu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-2xl border border-slate-200 z-40 p-3 space-y-2">
+                                        <div class="flex gap-1.5">
+                                            <div class="relative flex-grow">
+                                                <i class="fa-solid fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                                <input type="text" id="mov-dropdown-search" oninput="renderMovDropdownList()" placeholder="Rechercher référence ou nom..." class="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                                            </div>
+                                            <select id="mov-dropdown-cat" onchange="renderMovDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
+                                                <option value="ALL">Toutes cat.</option>
+                                                <option value="MP">MP</option>
+                                                <option value="EMB">EMB</option>
+                                                <option value="SF">SF</option>
+                                                <option value="PF">PF</option>
+                                            </select>
+                                        </div>
+                                        <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                                            <span>Cochez les articles du bon :</span>
+                                            <button type="button" onclick="clearMovementSelection()" class="text-rose-600 hover:underline font-medium">Tout décocher</button>
+                                        </div>
+                                        <div id="mov-dropdown-items" class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Quantité *</label>
-                                    <input type="number" id="mov-qty" step="any" required placeholder="ex: 500" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Coût / Prix Unit. (DA)</label>
-                                    <input type="number" id="mov-cost" step="any" min="0" value="0" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
-                                </div>
-                            </div>
+                            <!-- Lignes des articles sélectionnés avec Quantité et Coût unitaire -->
+                            <div id="mov-selected-lines-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
 
                             <div id="mov-warehouses-box" class="grid grid-cols-2 gap-3 hidden">
                                 <div>
@@ -540,14 +568,14 @@
 
                             <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-plus-circle"></i>
-                                <span>Enregistrer le Mouvement</span>
+                                <span>Enregistrer le(s) Mouvement(s)</span>
                             </button>
                         </form>
                     </div>
                 </div>
 
                 <!-- Historique des Mouvements & Ordres de Fabrication -->
-                <div class="lg:col-span-8 space-y-4">
+                <div class="lg:col-span-7 space-y-4">
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <div>
@@ -753,20 +781,47 @@
             currentFamilyFilter: 'ALL',
             selectedBomProducts: ['P1'],
             mrpSelectedProducts: ['P1'],
+            movSelectedLines: {},
             lastOptimalCombo: null
         };
 
+        const ROLE_PERMISSIONS = {
+            ADMIN: ['ITEMS', 'BOM', 'MRP', 'OPT', 'RECEIPT', 'DELIVERY', 'TRANSFER', 'ADJUSTMENT'],
+            PRODUCTION: ['BOM', 'MRP', 'OPT', 'RECEIPT'],
+            ACHATS: ['ITEMS', 'MRP', 'RECEIPT'],
+            VENTE: ['ITEMS', 'DELIVERY', 'OPT'],
+            GESTION: ['ITEMS', 'BOM', 'MRP', 'OPT', 'RECEIPT', 'DELIVERY', 'TRANSFER', 'ADJUSTMENT'],
+            TRANSFERT: ['TRANSFER', 'RECEIPT', 'DELIVERY']
+        };
+
         // =========================================================================
-        // 1. PERSISTANCE, RÔLES & INITIALISATION
+        // 1. UTILITAIRES, FORMATAGE & PERSISTANCE LOCALSTORAGE
         // =========================================================================
-        function inferProductFamily(name, rawFamily) {
-            if (rawFamily && PRODUCT_FAMILIES.includes(String(rawFamily).trim())) {
-                return String(rawFamily).trim();
-            }
-            const lower = String(name || '').toLowerCase();
-            if (lower.includes('slime')) return 'Slime';
-            if (lower.includes('foot')) return 'Ballon foot';
-            return 'Ballon enfant';
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatNumber(val, decimals = 2) {
+            const num = Number(val);
+            if (isNaN(num)) return '0';
+            return num.toLocaleString('fr-FR', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function formatDA(val) {
+            const num = Number(val);
+            if (isNaN(num)) return '0,00 DA';
+            return num.toLocaleString('fr-FR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }) + ' DA';
         }
 
         function generateUUID() {
@@ -780,67 +835,74 @@
             });
         }
 
+        function inferProductFamily(name, explicitFamily) {
+            if (explicitFamily && PRODUCT_FAMILIES.includes(explicitFamily)) return explicitFamily;
+            const upper = String(name || '').toUpperCase();
+            if (upper.includes('SLIME') || upper.includes('FOAM CLAY')) return 'Slime';
+            if (upper.includes('FOOT') || upper.includes('BFP') || upper.includes('BASKET')) return 'Ballon foot';
+            return 'Ballon enfant';
+        }
+
+        function getItemByCode(code) {
+            if (!code) return null;
+            return appState.items.find(i => i.code === code) || null;
+        }
+
+        function hasPermission(perm) {
+            const perms = ROLE_PERMISSIONS[appState.activeRole] || ROLE_PERMISSIONS.ADMIN;
+            return perms.includes(perm);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-rose-600 text-white border-rose-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                info: 'bg-slate-800 text-white border-slate-900'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
         function sanitizeState(raw) {
-            const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
-            if (!raw || typeof raw !== 'object') return base;
+            const data = raw && typeof raw === 'object' ? raw : {};
+            const items = Array.isArray(data.items) && data.items.length > 0
+                ? data.items.map(it => ({
+                    code: String(it.code || '').trim().toUpperCase(),
+                    name: String(it.name || it.code || '').trim(),
+                    category: ['MP', 'EMB', 'SF', 'PF', 'CH'].includes(it.category) ? it.category : 'MP',
+                    family: it.category === 'PF' ? inferProductFamily(it.name, it.family) : '',
+                    stock: Math.max(0, Number(it.stock) || 0),
+                    unit: String(it.unit || 'Unité').trim(),
+                    price: Math.max(0, Number(it.price) || 0)
+                })).filter(it => it.code)
+                : JSON.parse(JSON.stringify(DEFAULT_DATA.items));
 
-            const validRoles = ['ADMIN', 'PRODUCTION', 'ACHATS', 'VENTE', 'GESTION', 'TRANSFERT'];
-            const activeRole = validRoles.includes(raw.activeRole) ? raw.activeRole : 'ADMIN';
+            const boms = data.boms && typeof data.boms === 'object' ? data.boms : JSON.parse(JSON.stringify(DEFAULT_DATA.boms));
+            const bomVersions = data.bomVersions && typeof data.bomVersions === 'object' ? data.bomVersions : JSON.parse(JSON.stringify(DEFAULT_DATA.bomVersions));
+            const mrpPlan = data.mrpPlan && typeof data.mrpPlan === 'object' ? data.mrpPlan : JSON.parse(JSON.stringify(DEFAULT_DATA.mrpPlan));
+            const movements = Array.isArray(data.movements) ? data.movements : [];
+            const productionOrders = Array.isArray(data.productionOrders) ? data.productionOrders : [];
+            const activeRole = ROLE_PERMISSIONS[data.activeRole] ? data.activeRole : 'ADMIN';
 
-            const items = Array.isArray(raw.items) ? raw.items.filter(i => i && i.code).map(i => {
-                const code = String(i.code).trim().toUpperCase();
-                const cat = ['MP', 'EMB', 'SF', 'PF', 'CH'].includes(i.category) ? i.category : 'MP';
-                const name = String(i.name || code).trim();
-                const stockVal = typeof i.stock === 'number' ? i.stock : parseFrenchNumber(i.stock);
-                const priceVal = typeof i.price === 'number' ? i.price : parseFrenchNumber(i.price);
-                return {
-                    code,
-                    name,
-                    category: cat,
-                    family: cat === 'PF' ? inferProductFamily(name, i.family) : '',
-                    stock: isNaN(stockVal) ? 0 : Math.max(0, stockVal),
-                    unit: String(i.unit || 'Unité').trim(),
-                    price: isNaN(priceVal) ? 0 : Math.max(0, priceVal)
-                };
-            }) : base.items;
-
-            const validCodes = new Set(items.map(i => i.code));
-            const boms = {};
-            const bomVersions = {};
-            if (raw.boms && typeof raw.boms === 'object') {
-                Object.entries(raw.boms).forEach(([parentCode, lines]) => {
-                    const pCode = String(parentCode).trim().toUpperCase();
-                    if (!validCodes.has(pCode) || !Array.isArray(lines)) return;
-                    boms[pCode] = lines
-                        .filter(l => l && l.itemCode && validCodes.has(String(l.itemCode).trim().toUpperCase()))
-                        .map(l => {
-                            const qty = typeof l.qty === 'number' ? l.qty : parseFrenchNumber(l.qty);
-                            const scrap = typeof l.scrapRate === 'number' ? l.scrapRate : parseFrenchNumber(l.scrapRate);
-                            return {
-                                itemCode: String(l.itemCode).trim().toUpperCase(),
-                                qty: isNaN(qty) || qty <= 0 ? 0 : qty,
-                                scrapRate: isNaN(scrap) || scrap < 0 ? 0 : scrap
-                            };
-                        })
-                        .filter(l => l.qty > 0);
-                    bomVersions[pCode] = (raw.bomVersions && raw.bomVersions[pCode]) ? String(raw.bomVersions[pCode]) : 'V1.0';
-                });
-            }
-
-            const mrpPlan = {};
-            if (raw.mrpPlan && typeof raw.mrpPlan === 'object') {
-                Object.entries(raw.mrpPlan).forEach(([pfCode, rawQty]) => {
-                    const code = String(pfCode).trim().toUpperCase();
-                    if (!validCodes.has(code)) return;
-                    const parsedQty = typeof rawQty === 'number' ? rawQty : parseFrenchNumber(rawQty);
-                    if (!isNaN(parsedQty) && parsedQty > 0) {
-                        mrpPlan[code] = parsedQty;
-                    }
-                });
-            }
-
-            const movements = Array.isArray(raw.movements) ? raw.movements.filter(m => m && m.articleCode) : [];
-            const productionOrders = Array.isArray(raw.productionOrders) ? raw.productionOrders : [];
+            const pfOrSf = items.filter(i => i.category === 'PF' || i.category === 'SF');
+            const defaultSelectedBom = pfOrSf.length > 0 ? [pfOrSf[0].code] : [];
+            const activeMrpCodes = Object.keys(mrpPlan).filter(c => items.some(i => i.code === c && i.category === 'PF'));
 
             return {
                 activeRole,
@@ -849,8 +911,26 @@
                 bomVersions,
                 mrpPlan,
                 movements,
-                productionOrders
+                productionOrders,
+                selectedBomProducts: defaultSelectedBom,
+                mrpSelectedProducts: activeMrpCodes.length > 0 ? activeMrpCodes : (items.find(i => i.category === 'PF') ? [items.find(i => i.category === 'PF').code] : [])
             };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    Object.assign(appState, sanitizeState(parsed));
+                } else {
+                    Object.assign(appState, sanitizeState(DEFAULT_DATA));
+                    saveState();
+                }
+            } catch (e) {
+                console.error('Erreur chargement localStorage:', e);
+                Object.assign(appState, sanitizeState(DEFAULT_DATA));
+            }
         }
 
         function saveState() {
@@ -866,82 +946,22 @@
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
             } catch (e) {
-                console.error("Erreur sauvegarde localStorage:", e);
-                showToast("Erreur lors de la sauvegarde locale.", "error");
+                console.error('Erreur sauvegarde localStorage:', e);
             }
-        }
-
-        function loadState() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                const clean = saved ? sanitizeState(JSON.parse(saved)) : sanitizeState(DEFAULT_DATA);
-                appState.activeRole = clean.activeRole;
-                appState.items = clean.items;
-                appState.boms = clean.boms;
-                appState.bomVersions = clean.bomVersions;
-                appState.mrpPlan = clean.mrpPlan;
-                appState.movements = clean.movements;
-                appState.productionOrders = clean.productionOrders;
-            } catch (e) {
-                console.error("Erreur chargement localStorage, réinitialisation:", e);
-                const clean = sanitizeState(DEFAULT_DATA);
-                Object.assign(appState, clean);
-            }
-            const firstBomTarget = appState.items.find(i => i.category === 'PF' || i.category === 'SF');
-            appState.selectedBomProducts = firstBomTarget ? [firstBomTarget.code] : [];
-
-            const activeMrpCodes = Object.keys(appState.mrpPlan).filter(c => getItemByCode(c));
-            if (activeMrpCodes.length > 0) {
-                appState.mrpSelectedProducts = activeMrpCodes;
-            } else {
-                const firstPf = appState.items.find(i => i.category === 'PF');
-                appState.mrpSelectedProducts = firstPf ? [firstPf.code] : [];
-            }
-        }
-
-        function changeActiveRole(role) {
-            appState.activeRole = role;
-            saveState();
-            showToast(`Rôle actif : ${role}`, "info");
-        }
-
-        function hasPermission(action) {
-            const role = appState.activeRole;
-            if (role === 'ADMIN' || role === 'GESTION') return true;
-            if (action === 'STOCK_EDIT' || action === 'RECEIPT') return ['ACHATS', 'PRODUCTION', 'TRANSFERT'].includes(role);
-            if (action === 'DELIVERY') return ['VENTE', 'TRANSFERT', 'PRODUCTION'].includes(role);
-            if (action === 'TRANSFER') return ['TRANSFERT', 'PRODUCTION'].includes(role);
-            if (action === 'PRODUCTION') return ['PRODUCTION'].includes(role);
-            return true;
-        }
-
-        function confirmResetData() {
-            openConfirmModal(
-                "Réinitialiser les données",
-                "Voulez-vous vraiment restaurer les articles, recettes et stocks d'exemple ? Vos modifications locales seront remplacées.",
-                () => {
-                    localStorage.removeItem(STORAGE_KEY);
-                    loadState();
-                    appState.lastOptimalCombo = null;
-                    saveState();
-                    renderAll();
-                    showToast("Données d'exemple restaurées.", "info");
-                }
-            );
         }
 
         // =========================================================================
-        // 2. NAVIGATION, MODALES & NOTIFICATIONS
+        // 2. NAVIGATION ONGLETS, RÔLES & MODALE DE CONFIRMATION
         // =========================================================================
         function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('active', 'border-indigo-500', 'text-white');
                 btn.classList.add('border-transparent', 'text-slate-400');
             });
 
-            const targetSection = document.getElementById(tabId);
-            if (targetSection) targetSection.classList.add('active');
+            const targetSec = document.getElementById(tabId);
+            if (targetSec) targetSec.classList.add('active');
 
             const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
             if (activeBtn) {
@@ -949,43 +969,16 @@
                 activeBtn.classList.remove('border-transparent', 'text-slate-400');
             }
 
+            if (tabId === 'tab-bom') renderBomTab();
             if (tabId === 'tab-mrp') renderMrpTab();
             if (tabId === 'tab-opt') renderOptTab();
-            if (tabId === 'tab-bom') renderBomTab();
             if (tabId === 'tab-movements') renderMovementsTab();
         }
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                info: 'bg-slate-800 text-white'
-            };
-            const icons = {
-                success: 'fa-circle-check',
-                error: 'fa-circle-xmark',
-                info: 'fa-circle-info'
-            };
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info} transition-all duration-300`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(8px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+        function changeActiveRole(role) {
+            appState.activeRole = role;
+            saveState();
+            showToast(`Rôle actif changé : ${role}`, 'info');
         }
 
         let pendingConfirmCallback = null;
@@ -993,183 +986,166 @@
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-message').textContent = message;
             pendingConfirmCallback = onConfirm;
-            const yesBtn = document.getElementById('confirm-yes-btn');
-            yesBtn.onclick = () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('confirm-yes-btn').onclick = () => {
                 const cb = pendingConfirmCallback;
                 closeConfirmModal();
                 if (typeof cb === 'function') cb();
             };
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
         }
 
         function closeConfirmModal() {
-            pendingConfirmCallback = null;
             const modal = document.getElementById('confirm-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        function confirmResetData() {
+            openConfirmModal(
+                'Réinitialiser les données',
+                'Voulez-vous restaurer les articles et nomenclatures par défaut ? Vos données locales actuelles seront remplacées.',
+                () => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    Object.assign(appState, sanitizeState(DEFAULT_DATA));
+                    saveState();
+                    renderAll();
+                    showToast('Données par défaut restaurées.', 'info');
+                }
+            );
         }
 
         // =========================================================================
-        // 3. GESTION DES ARTICLES & STOCKS (ONGLET 1)
+        // 3. ONGLET 1 : ARTICLES & STOCKS + KPI + FAMILLES PF
         // =========================================================================
-        function getItemByCode(code) {
-            if (!code) return undefined;
-            const upper = String(code).trim().toUpperCase();
-            return appState.items.find(i => i.code === upper);
-        }
+        function renderKpis() {
+            const badgeItems = document.getElementById('badge-items-count');
+            if (badgeItems) badgeItems.textContent = appState.items.length;
 
-        function getCategoryBadge(cat, family = '') {
-            const map = {
-                'MP': { label: 'Matière Première', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-                'EMB': { label: 'Emballage', cls: 'bg-purple-100 text-purple-800 border-purple-200' },
-                'SF': { label: 'Semi-Fini', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
-                'PF': { label: 'Produit Fini', cls: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
-                'CH': { label: 'Charge (CH)', cls: 'bg-slate-200 text-slate-800 border-slate-300' }
-            };
-            const cfg = map[cat] || { label: cat, cls: 'bg-slate-100 text-slate-700 border-slate-200' };
-            const famBadge = (cat === 'PF' && family)
-                ? `<span class="inline-block ml-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(family)}</span>`
-                : '';
-            return `<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cfg.cls}">${escapeHtml(cfg.label)}</span>${famBadge}`;
+            const badgeMov = document.getElementById('badge-mov-count');
+            if (badgeMov) badgeMov.textContent = appState.movements.length;
+
+            const container = document.getElementById('kpi-cards');
+            if (!container) return;
+
+            const cats = [
+                { key: 'MP', label: 'Matières (MP)', icon: 'fa-flask', iconBg: 'bg-amber-100 text-amber-600' },
+                { key: 'EMB', label: 'Emballages (EMB)', icon: 'fa-box-open', iconBg: 'bg-purple-100 text-purple-600' },
+                { key: 'SF', label: 'Semi-Finis (SF)', icon: 'fa-gears', iconBg: 'bg-sky-100 text-sky-600' },
+                { key: 'PF', label: 'Produits Finis (PF)', icon: 'fa-cubes', iconBg: 'bg-indigo-100 text-indigo-600' },
+                { key: 'CH', label: 'Charges (CH)', icon: 'fa-coins', iconBg: 'bg-slate-200 text-slate-600' }
+            ];
+
+            container.innerHTML = cats.map(c => {
+                const list = appState.items.filter(i => i.category === c.key);
+                const totalVal = list.reduce((sum, i) => sum + ((Number(i.stock) || 0) * (Number(i.price) || 0)), 0);
+                const subText = c.key === 'CH' ? 'Frais & Coûts' : formatDA(totalVal);
+                return `
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.label}</p>
+                            <p class="text-xl font-bold text-slate-800 mt-0.5">${list.length} <span class="text-xs font-normal text-slate-500">réf.</span></p>
+                            <p class="text-xs font-semibold text-indigo-600 mt-1">${subText}</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl ${c.iconBg} flex items-center justify-center text-base shrink-0">
+                            <i class="fa-solid ${c.icon}"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function filterItems(cat) {
             appState.currentCatFilter = cat;
             document.querySelectorAll('.filter-cat-btn').forEach(btn => {
                 if (btn.dataset.cat === cat) {
+                    btn.classList.add('active', 'bg-slate-800', 'text-white');
                     btn.classList.remove('bg-slate-100', 'text-slate-600');
-                    btn.classList.add('bg-slate-800', 'text-white');
                 } else {
+                    btn.classList.remove('active', 'bg-slate-800', 'text-white');
                     btn.classList.add('bg-slate-100', 'text-slate-600');
-                    btn.classList.remove('bg-slate-800', 'text-white');
                 }
             });
             renderItemsTable();
         }
 
-        function filterByFamily(fam) {
-            appState.currentFamilyFilter = fam || 'ALL';
-            if (appState.currentFamilyFilter !== 'ALL' && appState.currentCatFilter !== 'PF') {
-                filterItems('PF');
-                return;
-            }
+        function filterByFamily(family) {
+            appState.currentFamilyFilter = family;
             renderItemsTable();
-        }
-
-        function renderKpis() {
-            const counts = { MP: 0, EMB: 0, SF: 0, PF: 0, CH: 0 };
-            const values = { MP: 0, EMB: 0, SF: 0, PF: 0, CH: 0 };
-
-            appState.items.forEach(item => {
-                if (counts[item.category] !== undefined) {
-                    counts[item.category]++;
-                    if (item.category !== 'CH') {
-                        values[item.category] += (Number(item.stock) || 0) * (Number(item.price) || 0);
-                    }
-                }
-            });
-
-            const cards = [
-                { cat: 'MP', title: 'Matières (MP)', val: formatDA(values.MP), icon: 'fa-flask', color: 'text-amber-600 bg-amber-50' },
-                { cat: 'EMB', title: 'Emballages (EMB)', val: formatDA(values.EMB), icon: 'fa-box-open', color: 'text-purple-600 bg-purple-50' },
-                { cat: 'SF', title: 'Semi-Finis (SF)', val: formatDA(values.SF), icon: 'fa-gears', color: 'text-sky-600 bg-sky-50' },
-                { cat: 'PF', title: 'Produits Finis (PF)', val: formatDA(values.PF), icon: 'fa-cubes', color: 'text-indigo-600 bg-indigo-50' },
-                { cat: 'CH', title: 'Charges (CH)', val: 'Frais & Coûts', icon: 'fa-coins', color: 'text-slate-700 bg-slate-100' }
-            ];
-
-            document.getElementById('kpi-cards').innerHTML = cards.map(c => `
-                <div onclick="filterItems('${c.cat}')" class="cursor-pointer bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:border-indigo-300 transition flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.title}</p>
-                        <p class="text-lg font-bold text-slate-800 mt-0.5">${counts[c.cat]} <span class="text-xs font-normal text-slate-500">réf.</span></p>
-                        <p class="text-xs font-semibold text-indigo-600 mt-1">${c.val}</p>
-                    </div>
-                    <div class="w-10 h-10 rounded-xl ${c.color} flex items-center justify-center shrink-0">
-                        <i class="fa-solid ${c.icon}"></i>
-                    </div>
-                </div>
-            `).join('');
-
-            document.getElementById('badge-items-count').textContent = appState.items.length;
-            document.getElementById('badge-mov-count').textContent = appState.movements.length;
-        }
-
-        function formatNumber(val, decimals = 2) {
-            const num = Number(val) || 0;
-            return num.toLocaleString('fr-FR', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: decimals
-            });
-        }
-
-        function formatDA(val) {
-            const num = Number(val) || 0;
-            return num.toLocaleString('fr-FR', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }) + ' DA';
         }
 
         function updateItemStockInline(code, rawVal) {
-            if (!hasPermission('STOCK_EDIT')) {
-                showToast(`Le rôle ${appState.activeRole} ne peut pas modifier les stocks.`, "error");
-                renderItemsTable();
-                return;
-            }
             const item = getItemByCode(code);
             if (!item) return;
-            const parsed = parseFrenchNumber(rawVal);
-            if (isNaN(parsed) || parsed < 0) {
-                showToast("Quantité de stock invalide.", "error");
+            const val = parseFrenchNumber(rawVal);
+            if (isNaN(val) || val < 0) {
                 renderItemsTable();
                 return;
             }
-            item.stock = parsed;
+            item.stock = val;
             saveState();
             renderKpis();
             renderItemsTable();
-            showToast(`Stock de ${item.code} mis à jour (${formatNumber(parsed, 3)} ${item.unit}).`, "success");
         }
 
         function renderItemsTable() {
-            const searchInput = document.getElementById('search-item-input');
-            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
             const tbody = document.getElementById('items-table-body');
             if (!tbody) return;
 
-            const filtered = appState.items.filter(item => {
-                const matchCat = appState.currentCatFilter === 'ALL' || item.category === appState.currentCatFilter;
-                const matchFam = appState.currentFamilyFilter === 'ALL' || (item.category === 'PF' && (item.family || 'Ballon enfant') === appState.currentFamilyFilter);
-                const matchText = !query || item.code.toLowerCase().includes(query) || item.name.toLowerCase().includes(query) || (item.family || '').toLowerCase().includes(query);
-                return matchCat && matchFam && matchText;
+            const search = (document.getElementById('search-item-input')?.value || '').trim().toLowerCase();
+            const filtered = appState.items.filter(i => {
+                if (appState.currentCatFilter !== 'ALL' && i.category !== appState.currentCatFilter) return false;
+                if (appState.currentFamilyFilter !== 'ALL') {
+                    if (i.category !== 'PF') return false;
+                    if ((i.family || inferProductFamily(i.name)) !== appState.currentFamilyFilter) return false;
+                }
+                if (!search) return true;
+                return i.code.toLowerCase().includes(search) || i.name.toLowerCase().includes(search) || (i.family || '').toLowerCase().includes(search);
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">Aucun article trouvé.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Aucun article trouvé.</td></tr>`;
                 return;
             }
 
+            const catLabels = {
+                MP: { label: 'Matière Première', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+                EMB: { label: 'Emballage', cls: 'bg-purple-100 text-purple-800 border-purple-200' },
+                SF: { label: 'Semi-Fini', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+                PF: { label: 'Produit Fini', cls: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+                CH: { label: 'Charge (CH)', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+            };
+
             tbody.innerHTML = filtered.map(item => {
-                const val = item.category === 'CH' ? 0 : (Number(item.stock) || 0) * (Number(item.price) || 0);
+                const cInfo = catLabels[item.category] || catLabels.MP;
+                const valo = (Number(item.stock) || 0) * (Number(item.price) || 0);
+                const famBadge = item.category === 'PF'
+                    ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(item.family || inferProductFamily(item.name))}</span>`
+                    : '';
+                const safeCode = escapeHtml(item.code);
+
                 return `
                     <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(item.code)}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${safeCode}</td>
                         <td class="py-3 px-4 text-slate-700">${escapeHtml(item.name)}</td>
-                        <td class="py-3 px-4">${getCategoryBadge(item.category, item.family)}</td>
-                        <td class="py-3 px-4 text-right">
-                            <input type="number" step="any" min="0" value="${item.stock}" onchange="updateItemStockInline('${escapeHtml(item.code)}', this.value)" class="w-28 text-right font-semibold text-slate-800 border border-slate-200 rounded-lg px-2 py-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${cInfo.cls}">${cInfo.label}</span>
+                            ${famBadge}
                         </td>
-                        <td class="py-3 px-4 text-slate-500 text-xs">${escapeHtml(item.unit)}</td>
-                        <td class="py-3 px-4 text-right font-medium text-slate-700">${formatDA(item.price)}</td>
-                        <td class="py-3 px-4 text-right font-semibold text-slate-800">${formatDA(val)}</td>
-                        <td class="py-3 px-4 text-center">
-                            <div class="inline-flex items-center gap-1.5">
-                                <button onclick="openItemModal('${escapeHtml(item.code)}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Modifier l'article">
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <input type="number" step="any" min="0" value="${Number(item.stock) || 0}" onchange="updateItemStockInline('${safeCode}', this.value)" class="w-28 text-right font-semibold text-slate-800 border border-slate-200 rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </td>
+                        <td class="py-3 px-4 text-slate-500 font-medium">${escapeHtml(item.unit)}</td>
+                        <td class="py-3 px-4 text-right text-slate-700 font-medium whitespace-nowrap">${formatDA(item.price)}</td>
+                        <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${item.category === 'CH' ? '—' : formatDA(valo)}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openItemModal('${safeCode}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Modifier l'article">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
-                                <button onclick="deleteItem('${escapeHtml(item.code)}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Supprimer l'article">
+                                <button onclick="deleteItem('${safeCode}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Supprimer l'article">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -1178,21 +1154,21 @@
                 `;
             }).join('');
         }
+
         function toggleItemFamilyField() {
-            const cat = document.getElementById('item-category')?.value;
+            const cat = document.getElementById('item-category').value;
             const grp = document.getElementById('item-family-group');
-            if (!grp) return;
             if (cat === 'PF') grp.classList.remove('hidden');
             else grp.classList.add('hidden');
         }
 
         function openItemModal(editCode = null) {
             const modal = document.getElementById('item-modal');
-            const titleEl = document.getElementById('item-modal-title');
+            const title = document.getElementById('item-modal-title');
             const origInput = document.getElementById('item-edit-original-code');
             const codeInput = document.getElementById('item-code');
-            const catInput = document.getElementById('item-category');
-            const famInput = document.getElementById('item-family');
+            const catSelect = document.getElementById('item-category');
+            const famSelect = document.getElementById('item-family');
             const nameInput = document.getElementById('item-name');
             const stockInput = document.getElementById('item-stock');
             const unitInput = document.getElementById('item-unit');
@@ -1201,27 +1177,26 @@
             if (editCode) {
                 const item = getItemByCode(editCode);
                 if (!item) return;
-                titleEl.textContent = `Modifier l'article ${item.code}`;
+                title.textContent = `Modifier ${item.code}`;
                 origInput.value = item.code;
                 codeInput.value = item.code;
-                catInput.value = item.category;
-                famInput.value = item.family || 'Ballon enfant';
+                catSelect.value = item.category;
+                famSelect.value = item.family || inferProductFamily(item.name);
                 nameInput.value = item.name;
                 stockInput.value = item.stock;
                 unitInput.value = item.unit;
                 priceInput.value = item.price;
             } else {
-                titleEl.textContent = "Ajouter un Article";
-                origInput.value = "";
-                codeInput.value = "";
-                catInput.value = "MP";
-                famInput.value = "Ballon enfant";
-                nameInput.value = "";
+                title.textContent = 'Ajouter un Article';
+                origInput.value = '';
+                codeInput.value = '';
+                catSelect.value = 'MP';
+                famSelect.value = 'Ballon enfant';
+                nameInput.value = '';
                 stockInput.value = 0;
-                unitInput.value = "KG";
+                unitInput.value = 'KG';
                 priceInput.value = 0;
             }
-
             toggleItemFamilyField();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1235,63 +1210,46 @@
 
         function saveItem(event) {
             event.preventDefault();
-            const origCode = document.getElementById('item-edit-original-code').value.trim().toUpperCase();
+            const origCode = document.getElementById('item-edit-original-code').value.trim();
             const newCode = document.getElementById('item-code').value.trim().toUpperCase();
             const category = document.getElementById('item-category').value;
-            const family = category === 'PF' ? (document.getElementById('item-family').value || 'Ballon enfant') : '';
+            const family = category === 'PF' ? document.getElementById('item-family').value : '';
             const name = document.getElementById('item-name').value.trim();
-            const stock = Math.max(0, parseFrenchNumber(document.getElementById('item-stock').value) || 0);
+            const stock = Math.max(0, parseFloat(document.getElementById('item-stock').value) || 0);
             const unit = document.getElementById('item-unit').value.trim() || 'Unité';
-            const price = Math.max(0, parseFrenchNumber(document.getElementById('item-price').value) || 0);
+            const price = Math.max(0, parseFloat(document.getElementById('item-price').value) || 0);
 
             if (!newCode || !name) return;
 
             if (origCode) {
-                const existing = getItemByCode(origCode);
-                if (!existing) return;
-                if (origCode !== newCode && getItemByCode(newCode)) {
-                    showToast(`La référence ${newCode} existe déjà.`, "error");
+                const item = getItemByCode(origCode);
+                if (!item) return;
+                if (newCode !== origCode && getItemByCode(newCode)) {
+                    showToast(`La référence ${newCode} existe déjà.`, 'error');
                     return;
                 }
-                if (origCode !== newCode) {
-                    if (appState.boms[origCode]) {
-                        appState.boms[newCode] = appState.boms[origCode];
-                        delete appState.boms[origCode];
-                    }
-                    if (appState.bomVersions[origCode]) {
-                        appState.bomVersions[newCode] = appState.bomVersions[origCode];
-                        delete appState.bomVersions[origCode];
-                    }
-                    Object.values(appState.boms).forEach(lines => {
-                        lines.forEach(l => {
-                            if (l.itemCode === origCode) l.itemCode = newCode;
-                        });
-                    });
-                    if (appState.mrpPlan[origCode] !== undefined) {
-                        appState.mrpPlan[newCode] = appState.mrpPlan[origCode];
-                        delete appState.mrpPlan[origCode];
-                    }
-                    appState.selectedBomProducts = appState.selectedBomProducts.map(c => c === origCode ? newCode : c);
-                    appState.mrpSelectedProducts = appState.mrpSelectedProducts.map(c => c === origCode ? newCode : c);
+                item.code = newCode;
+                item.category = category;
+                item.family = family;
+                item.name = name;
+                item.stock = stock;
+                item.unit = unit;
+                item.price = price;
+                if (newCode !== origCode && appState.boms[origCode]) {
+                    appState.boms[newCode] = appState.boms[origCode];
+                    delete appState.boms[origCode];
                 }
-                existing.code = newCode;
-                existing.category = category;
-                existing.family = family;
-                existing.name = name;
-                existing.stock = stock;
-                existing.unit = unit;
-                existing.price = price;
-                showToast(`Article ${newCode} mis à jour.`, "success");
+                showToast(`Article ${newCode} mis à jour.`, 'success');
             } else {
                 if (getItemByCode(newCode)) {
-                    showToast(`La référence ${newCode} existe déjà.`, "error");
+                    showToast(`La référence ${newCode} existe déjà.`, 'error');
                     return;
                 }
                 appState.items.push({ code: newCode, name, category, family, stock, unit, price });
                 if (category === 'PF' || category === 'SF') {
-                    if (!appState.selectedBomProducts.includes(newCode)) appState.selectedBomProducts.push(newCode);
+                    appState.selectedBomProducts = [newCode];
                 }
-                showToast(`Article ${newCode} ajouté.`, "success");
+                showToast(`Article ${newCode} créé.`, 'success');
             }
 
             saveState();
@@ -1300,34 +1258,27 @@
         }
 
         function deleteItem(code) {
-            const item = getItemByCode(code);
-            if (!item) return;
             openConfirmModal(
-                `Supprimer ${item.code}`,
-                `Voulez-vous supprimer l'article "${item.name}" (${item.code}) et le retirer des nomenclatures ?`,
+                'Supprimer l\'article',
+                `Voulez-vous supprimer définitivement l'article ${code} ainsi que ses lignes de nomenclature ?`,
                 () => {
-                    appState.items = appState.items.filter(i => i.code !== item.code);
-                    delete appState.boms[item.code];
-                    delete appState.bomVersions[item.code];
-                    delete appState.mrpPlan[item.code];
-                    Object.keys(appState.boms).forEach(pCode => {
-                        appState.boms[pCode] = appState.boms[pCode].filter(l => l.itemCode !== item.code);
+                    appState.items = appState.items.filter(i => i.code !== code);
+                    delete appState.boms[code];
+                    delete appState.mrpPlan[code];
+                    Object.keys(appState.boms).forEach(parent => {
+                        appState.boms[parent] = (appState.boms[parent] || []).filter(l => l.itemCode !== code);
                     });
-                    appState.selectedBomProducts = appState.selectedBomProducts.filter(c => c !== item.code);
-                    appState.mrpSelectedProducts = appState.mrpSelectedProducts.filter(c => c !== item.code);
-                    if (appState.selectedBomProducts.length === 0) {
-                        const next = appState.items.find(i => i.category === 'PF' || i.category === 'SF');
-                        if (next) appState.selectedBomProducts = [next.code];
-                    }
+                    appState.selectedBomProducts = appState.selectedBomProducts.filter(c => c !== code);
+                    appState.mrpSelectedProducts = appState.mrpSelectedProducts.filter(c => c !== code);
                     saveState();
                     renderAll();
-                    showToast(`Article ${item.code} supprimé.`, "info");
+                    showToast(`Article ${code} supprimé.`, 'info');
                 }
             );
         }
 
         // =========================================================================
-        // 4. NOMENCLATURES MULTI-NIVEAUX (ONGLET 2 - LISTE DÉROULANTE MULTI-SÉLECTION)
+        // 4. ONGLET 2 : NOMENCLATURES (BOM MULTI-NIVEAUX & MULTI-SÉLECTION)
         // =========================================================================
         function toggleBomDropdown() {
             const menu = document.getElementById('bom-dropdown-menu');
@@ -1339,14 +1290,12 @@
             }
         }
 
-        function toggleBomProductSelection(code) {
-            const idx = appState.selectedBomProducts.indexOf(code);
-            if (idx >= 0) {
-                appState.selectedBomProducts.splice(idx, 1);
+        function toggleBomSelection(code) {
+            if (appState.selectedBomProducts.includes(code)) {
+                appState.selectedBomProducts = appState.selectedBomProducts.filter(c => c !== code);
             } else {
                 appState.selectedBomProducts.push(code);
             }
-            renderBomDropdownList();
             renderBomTab();
         }
 
@@ -1360,7 +1309,6 @@
 
         function clearBomSelection() {
             appState.selectedBomProducts = [];
-            renderBomDropdownList();
             renderBomTab();
         }
 
@@ -1369,49 +1317,77 @@
             if (!listEl) return;
 
             const q = (document.getElementById('bom-dropdown-search')?.value || '').trim().toLowerCase();
-            const famFilter = document.getElementById('bom-dropdown-family')?.value || 'ALL';
+            const fam = document.getElementById('bom-dropdown-family')?.value || 'ALL';
 
-            const targets = appState.items.filter(i => i.category === 'PF' || i.category === 'SF').filter(i => {
-                const matchText = !q || i.code.toLowerCase().includes(q) || i.name.toLowerCase().includes(q);
-                if (!matchText) return false;
-                if (famFilter === 'ALL') return true;
-                if (famFilter === 'SF') return i.category === 'SF';
-                return i.category === 'PF' && (i.family || 'Ballon enfant') === famFilter;
+            const candidates = appState.items.filter(i => {
+                if (i.category !== 'PF' && i.category !== 'SF') return false;
+                if (fam === 'SF' && i.category !== 'SF') return false;
+                if (fam !== 'ALL' && fam !== 'SF') {
+                    if (i.category !== 'PF') return false;
+                    if ((i.family || inferProductFamily(i.name)) !== fam) return false;
+                }
+                if (!q) return true;
+                return i.code.toLowerCase().includes(q) || i.name.toLowerCase().includes(q);
             });
 
-            if (targets.length === 0) {
-                listEl.innerHTML = `<p class="p-3 text-xs text-slate-400 text-center">Aucun article correspondant.</p>`;
+            if (candidates.length === 0) {
+                listEl.innerHTML = `<p class="p-3 text-xs text-slate-400 text-center">Aucun article trouvé.</p>`;
                 return;
             }
 
-            listEl.innerHTML = targets.map(prod => {
-                const checked = appState.selectedBomProducts.includes(prod.code);
-                const lineCount = (appState.boms[prod.code] || []).length;
+            listEl.innerHTML = candidates.map(item => {
+                const checked = appState.selectedBomProducts.includes(item.code);
+                const lineCount = (appState.boms[item.code] || []).length;
                 return `
                     <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-indigo-50/60 cursor-pointer text-xs">
                         <div class="flex items-center gap-2 min-w-0">
-                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBomProductSelection('${escapeHtml(prod.code)}')" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBomSelection('${escapeHtml(item.code)}')" class="rounded text-indigo-600 focus:ring-indigo-500">
                             <div class="min-w-0">
-                                <span class="font-bold text-slate-800">${escapeHtml(prod.code)}</span>
-                                <span class="text-slate-500 ml-1 truncate">${escapeHtml(prod.name)}</span>
+                                <span class="font-bold text-slate-800">${escapeHtml(item.code)}</span>
+                                <span class="text-slate-500 ml-1 truncate">${escapeHtml(item.name)}</span>
                             </div>
                         </div>
-                        <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${lineCount} ligne(s)</span>
+                        <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${item.category === 'PF' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-100 text-sky-700'}">${lineCount} lig.</span>
                     </label>
                 `;
             }).join('');
         }
 
-        function renderBomTab() {
-            const pfList = appState.items.filter(i => i.category === 'PF');
-            const sfList = appState.items.filter(i => i.category === 'SF');
+        function computeUnitCost(articleCode, visited = new Set()) {
+            if (visited.has(articleCode)) return 0;
+            const nextVisited = new Set(visited);
+            nextVisited.add(articleCode);
 
-            document.getElementById('count-pf-bom').textContent = pfList.length;
-            document.getElementById('count-sf-bom').textContent = sfList.length;
+            const lines = appState.boms[articleCode];
+            if (!lines || lines.length === 0) {
+                const item = getItemByCode(articleCode);
+                return item ? (Number(item.price) || 0) : 0;
+            }
+
+            return lines.reduce((sum, line) => {
+                const comp = getItemByCode(line.itemCode);
+                if (!comp) return sum;
+                const grossQty = (Number(line.qty) || 0) * (1 + ((Number(line.scrapRate) || 0) / 100));
+                const subBom = appState.boms[comp.code];
+                const unitPrice = (subBom && subBom.length > 0)
+                    ? computeUnitCost(comp.code, nextVisited)
+                    : (Number(comp.price) || 0);
+                return sum + (grossQty * unitPrice);
+            }, 0);
+        }
+
+        function renderBomTab() {
+            const pfs = appState.items.filter(i => i.category === 'PF');
+            const sfs = appState.items.filter(i => i.category === 'SF');
+
+            const countPfEl = document.getElementById('count-pf-bom');
+            const countSfEl = document.getElementById('count-sf-bom');
+            if (countPfEl) countPfEl.textContent = pfs.length;
+            if (countSfEl) countSfEl.textContent = sfs.length;
 
             appState.selectedBomProducts = appState.selectedBomProducts.filter(c => getItemByCode(c));
-            if (appState.selectedBomProducts.length === 0 && (pfList[0] || sfList[0])) {
-                appState.selectedBomProducts = [(pfList[0] || sfList[0]).code];
+            if (appState.selectedBomProducts.length === 0 && (pfs.length > 0 || sfs.length > 0)) {
+                appState.selectedBomProducts = [(pfs[0] || sfs[0]).code];
             }
 
             const badge = document.getElementById('bom-selected-badge');
@@ -1419,21 +1395,24 @@
 
             const quickSel = document.getElementById('bom-quick-select');
             if (quickSel) {
-                const unselected = [...pfList, ...sfList].filter(p => !appState.selectedBomProducts.includes(p.code));
+                const allParents = [...pfs, ...sfs];
                 quickSel.innerHTML = `<option value="">+ Ajouter rapidement un article...</option>` +
-                    unselected.map(p => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.code)} — ${escapeHtml(p.name)} (${p.category === 'PF' ? (p.family || 'PF') : 'SF'})</option>`).join('');
+                    allParents.map(i => `<option value="${escapeHtml(i.code)}">${escapeHtml(i.code)} — ${escapeHtml(i.name)} (${i.category})</option>`).join('');
             }
+
+            renderBomDropdownList();
 
             const chipsEl = document.getElementById('bom-selected-chips');
             if (chipsEl) {
                 chipsEl.innerHTML = appState.selectedBomProducts.map(code => {
                     const item = getItemByCode(code);
                     if (!item) return '';
+                    const safeCode = escapeHtml(code);
                     return `
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                            <span>${escapeHtml(item.code)}</span>
+                            <span>${safeCode}</span>
                             <span class="text-indigo-500 font-normal hidden sm:inline">(${escapeHtml(item.name)})</span>
-                            <button type="button" onclick="toggleBomProductSelection('${escapeHtml(item.code)}')" class="ml-1 text-indigo-400 hover:text-rose-600" title="Retirer de l'affichage">
+                            <button type="button" onclick="toggleBomSelection('${safeCode}')" class="text-indigo-400 hover:text-rose-600 ml-0.5">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </span>
@@ -1441,143 +1420,115 @@
                 }).join('');
             }
 
-            renderBomEditor();
-        }
-
-        function computeUnitCostRecursive(code, visited = new Set()) {
-            const item = getItemByCode(code);
-            if (!item) return 0;
-            if (visited.has(code)) return item.price || 0;
-
-            const lines = appState.boms[code];
-            if (!lines || lines.length === 0) {
-                return Number(item.price) || 0;
-            }
-
-            const nextVisited = new Set(visited);
-            nextVisited.add(code);
-
-            let total = 0;
-            lines.forEach(line => {
-                const comp = getItemByCode(line.itemCode);
-                if (!comp) return;
-                const grossQty = (Number(line.qty) || 0) * (1 + (Number(line.scrapRate) || 0) / 100);
-                const compUnitCost = computeUnitCostRecursive(comp.code, nextVisited);
-                total += grossQty * compUnitCost;
-            });
-            return total;
-        }
-
-        function renderBomEditor() {
             const container = document.getElementById('bom-editor-container');
             if (!container) return;
 
             if (appState.selectedBomProducts.length === 0) {
-                container.innerHTML = `<div class="bg-white rounded-xl shadow-sm border border-slate-200 p-10 text-center text-sm text-slate-400">Cliquez sur <strong>Sélectionner Articles (PF / SF)</strong> ci-dessus pour afficher une ou plusieurs nomenclatures.</div>`;
+                container.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-400 text-sm">Sélectionnez un Produit Fini ou Semi-Fini dans la liste déroulante ci-dessus.</div>`;
                 return;
             }
+
+            const componentsList = appState.items.filter(i => ['MP', 'EMB', 'SF', 'CH'].includes(i.category));
 
             container.innerHTML = appState.selectedBomProducts.map(parentCode => {
                 const parent = getItemByCode(parentCode);
                 if (!parent) return '';
-                const lines = appState.boms[parent.code] || [];
-                const version = appState.bomVersions[parent.code] || 'V1.0';
-                const unitCost = computeUnitCostRecursive(parent.code);
-                const availableComponents = appState.items.filter(i => i.code !== parent.code && i.category !== 'PF');
-                const safeCode = escapeHtml(parent.code);
+                const safeParent = escapeHtml(parentCode);
+                const lines = appState.boms[parentCode] || [];
+                const ver = appState.bomVersions[parentCode] || 'V1.0';
+                const estCost = computeUnitCost(parentCode);
+
+                const compOptions = componentsList
+                    .filter(c => c.code !== parentCode)
+                    .map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)} — ${escapeHtml(c.name)} (${c.category}, ${escapeHtml(c.unit)})</option>`)
+                    .join('');
+
+                const rowsHtml = lines.length === 0
+                    ? `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Aucun composant dans cette nomenclature. Ajoutez-en un ci-dessus.</td></tr>`
+                    : lines.map((l, idx) => {
+                        const comp = getItemByCode(l.itemCode);
+                        const gross = (Number(l.qty) || 0) * (1 + ((Number(l.scrapRate) || 0) / 100));
+                        const catBadge = comp?.category === 'MP' ? 'bg-amber-100 text-amber-800'
+                            : comp?.category === 'EMB' ? 'bg-purple-100 text-purple-800'
+                            : comp?.category === 'SF' ? 'bg-sky-100 text-sky-800'
+                            : 'bg-slate-100 text-slate-700';
+
+                        return `
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-3">
+                                    <span class="font-bold text-slate-800">${escapeHtml(l.itemCode)}</span>
+                                    <span class="text-xs text-slate-500 ml-1.5">${escapeHtml(comp ? comp.name : '')}</span>
+                                </td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${catBadge}">${escapeHtml(comp ? comp.category : '—')}</span>
+                                </td>
+                                <td class="py-3 px-3 whitespace-nowrap">
+                                    <input type="number" step="any" min="0" value="${Number(l.qty) || 0}" onchange="updateBomLineField('${safeParent}', ${idx}, 'qty', this.value)" class="w-24 text-right font-semibold border border-slate-300 rounded-lg px-2 py-1 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <span class="text-xs text-slate-500 ml-1">${escapeHtml(comp ? comp.unit : '')}</span>
+                                </td>
+                                <td class="py-3 px-3 whitespace-nowrap">
+                                    <input type="number" step="any" min="0" max="100" value="${Number(l.scrapRate) || 0}" onchange="updateBomLineField('${safeParent}', ${idx}, 'scrapRate', this.value)" class="w-16 text-right font-semibold border border-slate-300 rounded-lg px-2 py-1 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <span class="text-xs text-slate-500 ml-0.5">%</span>
+                                </td>
+                                <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">${formatNumber(gross, 4)} ${escapeHtml(comp ? comp.unit : '')}</td>
+                                <td class="py-3 px-3 text-center">
+                                    <button type="button" onclick="removeBomLine('${safeParent}', ${idx})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Retirer ce composant">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
 
                 return `
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6">
-                        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                             <div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h2 class="text-lg sm:text-xl font-bold text-slate-800">${safeCode}</h2>
-                                    ${getCategoryBadge(parent.category, parent.family)}
-                                    <span class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">${escapeHtml(version)}</span>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-lg font-bold text-slate-800">${safeParent}</h3>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${parent.category === 'PF' ? 'bg-indigo-100 text-indigo-800' : 'bg-sky-100 text-sky-800'}">${parent.category === 'PF' ? 'Produit Fini' : 'Semi-Fini'}</span>
+                                    <span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-600">${escapeHtml(ver)}</span>
                                 </div>
-                                <p class="text-sm text-slate-500 mt-1">${escapeHtml(parent.name)} • Coût matière estimé : <strong class="text-indigo-600">${formatDA(unitCost)}</strong> / Unité</p>
+                                <p class="text-xs text-slate-500 mt-1">${escapeHtml(parent.name)} • Coût matière estimé : <strong class="text-indigo-600">${formatDA(estCost)}</strong> / ${escapeHtml(parent.unit)}</p>
                             </div>
-                            <button type="button" onclick="toggleBomProductSelection('${safeCode}')" class="text-xs text-slate-400 hover:text-rose-600 px-2.5 py-1 rounded-lg border border-slate-200 hover:border-rose-200 transition">
-                                <i class="fa-solid fa-xmark mr-1"></i>Fermer
-                            </button>
                         </div>
 
-                        <!-- Formulaire d'ajout de composant -->
-                        <form onsubmit="addBomLine(event, '${safeCode}')" class="mt-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                             <div class="sm:col-span-6">
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Composant (MP, EMB, SF, CH)</label>
-                                <select id="bom-add-comp-${safeCode}" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
-                                    ${availableComponents.map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)} — ${escapeHtml(c.name)} (${escapeHtml(c.category)}, ${escapeHtml(c.unit)})</option>`).join('')}
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Composant (MP, EMB, SF, CH)</label>
+                                <select id="bom-add-comp-${safeParent}" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                                    ${compOptions}
                                 </select>
                             </div>
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Qté / Unité</label>
-                                <input type="number" id="bom-add-qty-${safeCode}" step="any" min="0.000001" required placeholder="ex: 0.5" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Qté / Unité</label>
+                                <input type="number" id="bom-add-qty-${safeParent}" step="any" min="0" placeholder="ex: 0.5" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Perte (%)</label>
-                                <input type="number" id="bom-add-scrap-${safeCode}" step="any" min="0" max="100" value="0" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Perte (%)</label>
+                                <input type="number" id="bom-add-scrap-${safeParent}" step="any" min="0" value="0" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div class="sm:col-span-2">
-                                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 px-3 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+                                <button type="button" onclick="addBomLine('${safeParent}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold py-2 px-3 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
                                     <i class="fa-solid fa-plus"></i>
                                     <span>Ajouter</span>
                                 </button>
                             </div>
-                        </form>
+                        </div>
 
-                        <!-- Tableau des lignes de nomenclature avec modification directe -->
-                        <div class="mt-4 overflow-x-auto">
+                        <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-sm">
                                 <thead>
-                                    <tr class="border-b border-slate-200 text-xs font-semibold text-slate-400 uppercase">
-                                        <th class="py-3 px-2">Composant</th>
-                                        <th class="py-3 px-2">Catégorie</th>
-                                        <th class="py-3 px-2 text-right">Qté / Unité</th>
-                                        <th class="py-3 px-2 text-right">Perte (%)</th>
-                                        <th class="py-3 px-2 text-right">Qté Brute / Unité</th>
-                                        <th class="py-3 px-2 text-center">Actions</th>
+                                    <tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-400 uppercase">
+                                        <th class="py-2.5 px-3">Composant</th>
+                                        <th class="py-2.5 px-3">Catégorie</th>
+                                        <th class="py-2.5 px-3">Qté / Unité</th>
+                                        <th class="py-2.5 px-3">Perte (%)</th>
+                                        <th class="py-2.5 px-3">Qté Brute / Unité</th>
+                                        <th class="py-2.5 px-3 text-center">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100">
-                                    ${lines.length === 0 ? `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Aucun composant dans cette recette.</td></tr>` : lines.map((line, idx) => {
-                                        const comp = getItemByCode(line.itemCode);
-                                        if (!comp) return '';
-                                        const gross = (Number(line.qty) || 0) * (1 + (Number(line.scrapRate) || 0) / 100);
-                                        return `
-                                            <tr class="hover:bg-slate-50/70">
-                                                <td class="py-2.5 px-2">
-                                                    <span class="font-bold text-slate-800">${escapeHtml(comp.code)}</span>
-                                                    <span class="text-slate-500 text-xs ml-1">${escapeHtml(comp.name)}</span>
-                                                </td>
-                                                <td class="py-2.5 px-2">${getCategoryBadge(comp.category)}</td>
-                                                <td class="py-2.5 px-2 text-right">
-                                                    <div class="inline-flex items-center justify-end gap-1">
-                                                        <input type="number" id="bom-qty-input-${safeCode}-${idx}" step="any" min="0.000001" value="${line.qty}" onchange="updateBomLineValues('${safeCode}', ${idx})" class="w-24 text-right font-semibold text-slate-800 border border-slate-200 rounded-lg px-2 py-1 focus:ring-2 focus:ring-indigo-500 outline-none">
-                                                        <span class="text-xs text-slate-400">${escapeHtml(comp.unit)}</span>
-                                                    </div>
-                                                </td>
-                                                <td class="py-2.5 px-2 text-right">
-                                                    <div class="inline-flex items-center justify-end gap-1">
-                                                        <input type="number" id="bom-scrap-input-${safeCode}-${idx}" step="any" min="0" max="100" value="${line.scrapRate || 0}" onchange="updateBomLineValues('${safeCode}', ${idx})" class="w-16 text-right font-semibold text-amber-700 border border-slate-200 rounded-lg px-2 py-1 focus:ring-2 focus:ring-indigo-500 outline-none">
-                                                        <span class="text-xs text-slate-400">%</span>
-                                                    </div>
-                                                </td>
-                                                <td class="py-2.5 px-2 text-right font-bold text-slate-800">${formatNumber(gross, 4)} ${escapeHtml(comp.unit)}</td>
-                                                <td class="py-2.5 px-2 text-center">
-                                                    <div class="inline-flex items-center gap-1">
-                                                        <button type="button" onclick="focusBomLineEdit('${safeCode}', ${idx})" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Modifier cette ligne">
-                                                            <i class="fa-solid fa-pen-to-square"></i>
-                                                        </button>
-                                                        <button type="button" onclick="removeBomLine('${safeCode}', ${idx})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Retirer ce composant">
-                                                            <i class="fa-solid fa-trash-can"></i>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        `;
-                                    }).join('')}
-                                </tbody>
+                                <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
                             </table>
                         </div>
                     </div>
@@ -1585,75 +1536,121 @@
             }).join('');
         }
 
-        function focusBomLineEdit(pCode, idx) {
-            const input = document.getElementById(`bom-qty-input-${pCode}-${idx}`);
-            if (input) {
-                input.focus();
-                input.select();
-            }
-        }
+        function addBomLine(parentCode) {
+            const compSel = document.getElementById(`bom-add-comp-${parentCode}`);
+            const qtyInp = document.getElementById(`bom-add-qty-${parentCode}`);
+            const scrapInp = document.getElementById(`bom-add-scrap-${parentCode}`);
+            if (!compSel || !qtyInp) return;
 
-        function updateBomLineValues(pCode, idx) {
-            const lines = appState.boms[pCode];
-            if (!lines || !lines[idx]) return;
-
-            const qtyInput = document.getElementById(`bom-qty-input-${pCode}-${idx}`);
-            const scrapInput = document.getElementById(`bom-scrap-input-${pCode}-${idx}`);
-            const newQty = parseFrenchNumber(qtyInput ? qtyInput.value : lines[idx].qty);
-            const newScrap = parseFrenchNumber(scrapInput ? scrapInput.value : lines[idx].scrapRate);
-
-            if (isNaN(newQty) || newQty <= 0) {
-                showToast("La quantité doit être supérieure à 0.", "error");
-                renderBomEditor();
-                return;
-            }
-            lines[idx].qty = newQty;
-            lines[idx].scrapRate = isNaN(newScrap) || newScrap < 0 ? 0 : newScrap;
-
-            saveState();
-            renderBomEditor();
-            showToast(`Ligne de nomenclature (${pCode}) modifiée.`, "success");
-        }
-
-        function addBomLine(event, pCode) {
-            event.preventDefault();
-            if (!pCode) return;
-
-            const compCode = document.getElementById(`bom-add-comp-${pCode}`)?.value;
-            const qty = parseFrenchNumber(document.getElementById(`bom-add-qty-${pCode}`)?.value);
-            const scrapRate = Math.max(0, parseFrenchNumber(document.getElementById(`bom-add-scrap-${pCode}`)?.value) || 0);
+            const compCode = compSel.value;
+            const qty = parseFrenchNumber(qtyInp.value);
+            const scrapRate = Math.max(0, parseFrenchNumber(scrapInp?.value) || 0);
 
             if (!compCode || isNaN(qty) || qty <= 0) {
-                showToast("Veuillez saisir une quantité valide.", "error");
+                showToast('Veuillez saisir une quantité valide > 0.', 'error');
                 return;
             }
 
-            if (!appState.boms[pCode]) appState.boms[pCode] = [];
-            const existing = appState.boms[pCode].find(l => l.itemCode === compCode);
+            if (!appState.boms[parentCode]) appState.boms[parentCode] = [];
+            const existing = appState.boms[parentCode].find(l => l.itemCode === compCode);
             if (existing) {
                 existing.qty = qty;
                 existing.scrapRate = scrapRate;
-                showToast(`Composant ${compCode} mis à jour dans ${pCode}.`, "success");
             } else {
-                appState.boms[pCode].push({ itemCode: compCode, qty, scrapRate });
-                showToast(`Composant ${compCode} ajouté à ${pCode}.`, "success");
+                appState.boms[parentCode].push({ itemCode: compCode, qty, scrapRate });
             }
 
+            qtyInp.value = '';
             saveState();
-            renderBomTab();
+            renderAll();
+            showToast(`Composant ${compCode} ajouté à ${parentCode}.`, 'success');
         }
 
-        function removeBomLine(pCode, idx) {
-            if (!pCode || !appState.boms[pCode]) return;
-            appState.boms[pCode].splice(idx, 1);
+        function updateBomLineField(parentCode, idx, field, rawVal) {
+            const lines = appState.boms[parentCode];
+            if (!lines || !lines[idx]) return;
+            const val = Math.max(0, parseFrenchNumber(rawVal) || 0);
+            lines[idx][field] = val;
             saveState();
             renderBomTab();
-            showToast("Ligne retirée de la nomenclature.", "info");
+            calculateMRP();
+        }
+
+        function removeBomLine(parentCode, idx) {
+            if (!appState.boms[parentCode]) return;
+            appState.boms[parentCode].splice(idx, 1);
+            saveState();
+            renderAll();
+            showToast('Composant retiré de la nomenclature.', 'info');
         }
 
         // =========================================================================
-        // 5. ÉCLATEMENT MULTI-NIVEAUX & CALCUL MRP (ONGLET 3 - LISTE DÉROULANTE)
+        // 5. ONGLET 3 : MOTEUR MRP MULTI-NIVEAUX & ORDRES DE FABRICATION
         // =========================================================================
+        function explodeRequirements(planMap, useSfStock = true) {
+            const leafNeeds = {};
+            const sfSummary = {};
+
+            function walk(articleCode, requiredQty, visited = new Set()) {
+                if (requiredQty <= 0 || visited.has(articleCode)) return;
+                const nextVisited = new Set(visited);
+                nextVisited.add(articleCode);
+
+                const item = getItemByCode(articleCode);
+                if (!item) return;
+
+                const subBom = appState.boms[articleCode];
+                if (!subBom || subBom.length === 0) {
+                    leafNeeds[articleCode] = (leafNeeds[articleCode] || 0) + requiredQty;
+                    return;
+                }
+
+                subBom.forEach(line => {
+                    const comp = getItemByCode(line.itemCode);
+                    if (!comp) return;
+                    const grossUnitQty = (Number(line.qty) || 0) * (1 + ((Number(line.scrapRate) || 0) / 100));
+                    const totalCompNeed = requiredQty * grossUnitQty;
+
+                    if (comp.category === 'SF' && appState.boms[comp.code] && appState.boms[comp.code].length > 0) {
+                        if (!sfSummary[comp.code]) {
+                            sfSummary[comp.code] = {
+                                code: comp.code,
+                                name: comp.name,
+                                unit: comp.unit,
+                                grossNeed: 0,
+                                stockAvailable: Number(comp.stock) || 0,
+                                stockUsed: 0,
+                                toProduce: 0
+                            };
+                        }
+                        sfSummary[comp.code].grossNeed += totalCompNeed;
+
+                        let remainingToProduce = totalCompNeed;
+                        if (useSfStock) {
+                            const freeStock = Math.max(0, sfSummary[comp.code].stockAvailable - sfSummary[comp.code].stockUsed);
+                            const used = Math.min(freeStock, totalCompNeed);
+                            sfSummary[comp.code].stockUsed += used;
+                            remainingToProduce = totalCompNeed - used;
+                        }
+                        sfSummary[comp.code].toProduce += remainingToProduce;
+
+                        if (remainingToProduce > 0) {
+                            walk(comp.code, remainingToProduce, nextVisited);
+                        }
+                    } else {
+                        walk(comp.code, totalCompNeed, nextVisited);
+                    }
+                });
+            }
+
+            Object.entries(planMap || {}).forEach(([pfCode, qty]) => {
+                const q = Number(qty) || 0;
+                if (q > 0) walk(pfCode, q);
+            });
+
+            return { leafNeeds, sfSummary };
+        }
+
         function toggleMrpDropdown() {
             const menu = document.getElementById('mrp-dropdown-menu');
             if (!menu) return;
@@ -1664,17 +1661,29 @@
             }
         }
 
-        function toggleMrpProductSelection(code) {
-            const idx = appState.mrpSelectedProducts.indexOf(code);
-            if (idx >= 0) {
-                appState.mrpSelectedProducts.splice(idx, 1);
+        function toggleMrpProduct(code) {
+            if (appState.mrpSelectedProducts.includes(code)) {
+                appState.mrpSelectedProducts = appState.mrpSelectedProducts.filter(c => c !== code);
                 delete appState.mrpPlan[code];
             } else {
                 appState.mrpSelectedProducts.push(code);
-                if (!appState.mrpPlan[code]) appState.mrpPlan[code] = 0;
+                if (!appState.mrpPlan[code]) appState.mrpPlan[code] = 100;
             }
             saveState();
-            renderMrpDropdownList();
+            renderMrpTab();
+        }
+
+        function updateMrpQty(code, rawVal) {
+            const val = Math.max(0, parseFrenchNumber(rawVal) || 0);
+            appState.mrpPlan[code] = val;
+            saveState();
+            calculateMRP();
+        }
+
+        function clearMrpInputs() {
+            appState.mrpSelectedProducts = [];
+            appState.mrpPlan = {};
+            saveState();
             renderMrpTab();
         }
 
@@ -1683,573 +1692,473 @@
             if (!listEl) return;
 
             const q = (document.getElementById('mrp-dropdown-search')?.value || '').trim().toLowerCase();
-            const famFilter = document.getElementById('mrp-dropdown-family')?.value || 'ALL';
+            const fam = document.getElementById('mrp-dropdown-family')?.value || 'ALL';
 
-            const pfItems = appState.items.filter(i => i.category === 'PF').filter(i => {
-                const matchText = !q || i.code.toLowerCase().includes(q) || i.name.toLowerCase().includes(q);
-                const matchFam = famFilter === 'ALL' || (i.family || 'Ballon enfant') === famFilter;
-                return matchText && matchFam;
+            const pfs = appState.items.filter(i => {
+                if (i.category !== 'PF') return false;
+                if (fam !== 'ALL' && (i.family || inferProductFamily(i.name)) !== fam) return false;
+                if (!q) return true;
+                return i.code.toLowerCase().includes(q) || i.name.toLowerCase().includes(q);
             });
 
-            if (pfItems.length === 0) {
-                listEl.innerHTML = `<p class="p-3 text-xs text-slate-400 text-center">Aucun Produit Fini trouvé.</p>`;
+            if (pfs.length === 0) {
+                listEl.innerHTML = `<p class="p-3 text-xs text-slate-400 text-center">Aucun produit fini trouvé.</p>`;
                 return;
             }
 
-            listEl.innerHTML = pfItems.map(pf => {
+            listEl.innerHTML = pfs.map(pf => {
                 const checked = appState.mrpSelectedProducts.includes(pf.code);
                 return `
                     <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-indigo-50/60 cursor-pointer text-xs">
                         <div class="flex items-center gap-2 min-w-0">
-                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMrpProductSelection('${escapeHtml(pf.code)}')" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMrpProduct('${escapeHtml(pf.code)}')" class="rounded text-indigo-600 focus:ring-indigo-500">
                             <div class="min-w-0">
                                 <span class="font-bold text-slate-800">${escapeHtml(pf.code)}</span>
                                 <span class="text-slate-500 ml-1 truncate">${escapeHtml(pf.name)}</span>
                             </div>
                         </div>
-                        <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(pf.family || 'Ballon enfant')}</span>
+                        <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${escapeHtml(pf.family || inferProductFamily(pf.name))}</span>
                     </label>
                 `;
             }).join('');
         }
 
-        function explodeRequirements(planMap, useSfStock = true) {
-            const leafNeeds = {};
-            const sfSummary = {};
-            const sfRemainingStock = {};
-
-            appState.items.filter(i => i.category === 'SF').forEach(sf => {
-                sfRemainingStock[sf.code] = useSfStock ? (Number(sf.stock) || 0) : 0;
-            });
-
-            function explodeNode(code, qtyNeeded, visited = new Set()) {
-                if (qtyNeeded <= 0) return;
-                const item = getItemByCode(code);
-                if (!item) return;
-
-                if (item.category === 'SF') {
-                    if (!sfSummary[code]) {
-                        sfSummary[code] = {
-                            code,
-                            name: item.name,
-                            unit: item.unit,
-                            grossNeed: 0,
-                            initialStock: Number(item.stock) || 0,
-                            usedStock: 0,
-                            toProduce: 0
-                        };
-                    }
-                    sfSummary[code].grossNeed += qtyNeeded;
-
-                    const usable = Math.min(sfRemainingStock[code] || 0, qtyNeeded);
-                    sfRemainingStock[code] = (sfRemainingStock[code] || 0) - usable;
-                    sfSummary[code].usedStock += usable;
-
-                    const netToProduce = qtyNeeded - usable;
-                    sfSummary[code].toProduce += netToProduce;
-
-                    if (netToProduce <= 0) return;
-                    qtyNeeded = netToProduce;
-                }
-
-                const lines = appState.boms[code];
-                if (!lines || lines.length === 0 || visited.has(code)) {
-                    leafNeeds[code] = (leafNeeds[code] || 0) + qtyNeeded;
-                    return;
-                }
-
-                const nextVisited = new Set(visited);
-                nextVisited.add(code);
-
-                lines.forEach(line => {
-                    const grossFactor = (Number(line.qty) || 0) * (1 + (Number(line.scrapRate) || 0) / 100);
-                    explodeNode(line.itemCode, qtyNeeded * grossFactor, nextVisited);
-                });
-            }
-
-            let totalUnits = 0;
-            let totalRevenue = 0;
-
-            Object.entries(planMap || {}).forEach(([pfCode, rawQty]) => {
-                const qty = Number(rawQty) || 0;
-                if (qty <= 0) return;
-                const item = getItemByCode(pfCode);
-                if (!item) return;
-                totalUnits += qty;
-                totalRevenue += qty * (Number(item.price) || 0);
-                explodeNode(pfCode, qty, new Set());
-            });
-
-            return { leafNeeds, sfSummary, totalUnits, totalRevenue };
-        }
-
         function renderMrpTab() {
-            const listEl = document.getElementById('mrp-inputs-list');
-            if (!listEl) return;
-
-            Object.entries(appState.mrpPlan).forEach(([code, qty]) => {
-                if (qty > 0 && !appState.mrpSelectedProducts.includes(code) && getItemByCode(code)) {
+            appState.mrpSelectedProducts = appState.mrpSelectedProducts.filter(c => getItemByCode(c));
+            Object.keys(appState.mrpPlan).forEach(code => {
+                if ((Number(appState.mrpPlan[code]) || 0) > 0 && !appState.mrpSelectedProducts.includes(code) && getItemByCode(code)) {
                     appState.mrpSelectedProducts.push(code);
                 }
             });
-            appState.mrpSelectedProducts = appState.mrpSelectedProducts.filter(c => getItemByCode(c));
 
-            if (appState.mrpSelectedProducts.length === 0) {
-                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">Cliquez sur <strong>Choisir Produits Finis (Multi-sélection)</strong> ci-dessus pour ajouter des articles au plan de production.</p>`;
-            } else {
-                listEl.innerHTML = appState.mrpSelectedProducts.map(code => {
-                    const pf = getItemByCode(code);
-                    if (!pf) return '';
-                    const val = appState.mrpPlan[pf.code] || 0;
-                    return `
-                        <div class="flex items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                            <div class="min-w-0 flex-grow">
-                                <div class="flex items-center gap-1.5">
-                                    <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(pf.code)}</p>
-                                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(pf.family || 'Ballon enfant')}</span>
+            renderMrpDropdownList();
+
+            const listEl = document.getElementById('mrp-inputs-list');
+            if (listEl) {
+                if (appState.mrpSelectedProducts.length === 0) {
+                    listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">Cliquez sur « Choisir Produits Finis » pour ajouter des produits à fabriquer.</p>`;
+                } else {
+                    listEl.innerHTML = appState.mrpSelectedProducts.map(code => {
+                        const pf = getItemByCode(code);
+                        if (!pf) return '';
+                        const safeCode = escapeHtml(code);
+                        const qty = appState.mrpPlan[code] ?? 0;
+                        return `
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-xs text-slate-800">${safeCode}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(pf.family || inferProductFamily(pf.name))}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(pf.name)}</p>
                                 </div>
-                                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(pf.name)}</p>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <input type="number" min="0" step="1" value="${qty}" oninput="updateMrpQty('${safeCode}', this.value)" class="w-24 text-right font-bold text-indigo-700 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <span class="text-xs text-slate-500">${escapeHtml(pf.unit)}</span>
+                                    <button type="button" onclick="toggleMrpProduct('${safeCode}')" class="text-slate-400 hover:text-rose-600 p-1">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <input type="number" min="0" step="1" value="${val}" oninput="updateMrpQty('${escapeHtml(pf.code)}', this.value)" class="w-24 text-right font-bold text-sm text-indigo-700 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none">
-                                <span class="text-xs text-slate-400">${escapeHtml(pf.unit)}</span>
-                                <button type="button" onclick="toggleMrpProductSelection('${escapeHtml(pf.code)}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg" title="Retirer du plan">
-                                    <i class="fa-solid fa-xmark"></i>
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
+                        `;
+                    }).join('');
+                }
             }
 
             calculateMRP();
-        }
-
-        function updateMrpQty(pfCode, val) {
-            const parsed = Math.max(0, parseFrenchNumber(val) || 0);
-            appState.mrpPlan[pfCode] = parsed;
-            saveState();
-            calculateMRP();
-        }
-
-        function clearMrpInputs() {
-            appState.mrpPlan = {};
-            appState.mrpSelectedProducts = [];
-            saveState();
-            renderMrpTab();
         }
 
         function calculateMRP() {
             const useSf = document.getElementById('mrp-use-sf-stock')?.checked ?? true;
-            const { leafNeeds, sfSummary, totalUnits, totalRevenue } = explodeRequirements(appState.mrpPlan, useSf);
-
-            const sfEntries = Object.values(sfSummary);
-            const sfCard = document.getElementById('mrp-sf-summary-card');
-            const sfBody = document.getElementById('mrp-sf-table-body');
-            if (sfEntries.length > 0 && totalUnits > 0) {
-                sfCard.classList.remove('hidden');
-                sfBody.innerHTML = sfEntries.map(sf => `
-                    <tr>
-                        <td class="py-2 font-semibold text-slate-800">${escapeHtml(sf.code)}</td>
-                        <td class="py-2 text-right">${formatNumber(sf.grossNeed, 2)}</td>
-                        <td class="py-2 text-right text-sky-600">${formatNumber(sf.usedStock, 2)}</td>
-                        <td class="py-2 text-right font-bold text-indigo-600">${formatNumber(sf.toProduce, 2)}</td>
-                    </tr>
-                `).join('');
-            } else {
-                sfCard.classList.add('hidden');
-            }
-
-            let shortagesCount = 0;
-            let totalMatCost = 0;
-            const rows = [];
-
-            Object.entries(leafNeeds).forEach(([code, need]) => {
-                const item = getItemByCode(code);
-                if (!item) return;
-                const stock = Number(item.stock) || 0;
-                const balance = item.category === 'CH' ? 0 : (stock - need);
-                const isShort = item.category !== 'CH' && balance < -1e-6;
-                if (isShort) shortagesCount++;
-                totalMatCost += need * (Number(item.price) || 0);
-
-                rows.push({ item, need, stock, balance, isShort });
+            const activePlan = {};
+            appState.mrpSelectedProducts.forEach(code => {
+                const q = Number(appState.mrpPlan[code]) || 0;
+                if (q > 0) activePlan[code] = q;
             });
 
-            const badge = document.getElementById('mrp-status-badge');
-            if (totalUnits === 0) {
-                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600";
-                badge.textContent = "En attente de quantités";
-            } else if (shortagesCount === 0) {
-                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
-                badge.textContent = "Production Réalisable (100% couvert)";
-            } else {
-                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800";
-                badge.textContent = `${shortagesCount} Rupture(s) détectée(s)`;
+            const { leafNeeds, sfSummary } = explodeRequirements(activePlan, useSf);
+
+            const sfCard = document.getElementById('mrp-sf-summary-card');
+            const sfTbody = document.getElementById('mrp-sf-table-body');
+            const sfEntries = Object.values(sfSummary);
+            if (sfCard && sfTbody) {
+                if (sfEntries.length > 0) {
+                    sfCard.classList.remove('hidden');
+                    sfTbody.innerHTML = sfEntries.map(sf => `
+                        <tr>
+                            <td class="py-2 font-semibold text-slate-800">${escapeHtml(sf.code)}</td>
+                            <td class="py-2 text-right">${formatNumber(sf.grossNeed, 2)}</td>
+                            <td class="py-2 text-right text-sky-600">${formatNumber(sf.stockUsed, 2)}</td>
+                            <td class="py-2 text-right font-bold text-indigo-700">${formatNumber(sf.toProduce, 2)}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    sfCard.classList.add('hidden');
+                }
             }
 
-            document.getElementById('mrp-kpi-bar').innerHTML = `
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                    <p class="text-[11px] font-semibold text-slate-400 uppercase">Unités PF à produire</p>
-                    <p class="text-lg font-bold text-slate-800 mt-0.5">${formatNumber(totalUnits, 0)}</p>
-                </div>
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                    <p class="text-[11px] font-semibold text-slate-400 uppercase">Coût Matières & Charges</p>
-                    <p class="text-lg font-bold text-indigo-600 mt-0.5">${formatDA(totalMatCost)}</p>
-                </div>
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                    <p class="text-[11px] font-semibold text-slate-400 uppercase">Valeur Production</p>
-                    <p class="text-lg font-bold text-emerald-600 mt-0.5">${formatDA(totalRevenue)}</p>
-                </div>
-            `;
+            const entries = Object.entries(leafNeeds);
+            let totalCost = 0;
+            let shortageCount = 0;
+            const totalUnits = Object.values(activePlan).reduce((s, v) => s + v, 0);
 
             const tbody = document.getElementById('mrp-results-body');
-            if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Saisissez une quantité de Produit Fini à gauche pour voir le détail des besoins.</td></tr>`;
-                return;
+            if (tbody) {
+                if (entries.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Saisissez une quantité à produire pour calculer les besoins matières et emballages.</td></tr>`;
+                } else {
+                    tbody.innerHTML = entries.map(([code, need]) => {
+                        const item = getItemByCode(code);
+                        const stock = item ? (Number(item.stock) || 0) : 0;
+                        const isCharge = item?.category === 'CH';
+                        const balance = isCharge ? 0 : (stock - need);
+                        const isShort = !isCharge && balance < -1e-6;
+                        if (isShort) shortageCount++;
+                        totalCost += need * (item ? (Number(item.price) || 0) : 0);
+
+                        return `
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3">
+                                    <span class="font-bold text-slate-800">${escapeHtml(code)}</span>
+                                    <span class="text-xs text-slate-500 ml-1">${escapeHtml(item ? item.name : '')}</span>
+                                </td>
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(item ? item.category : '')}</span></td>
+                                <td class="py-2.5 px-3 text-right font-bold text-slate-800">${formatNumber(need, 3)} ${escapeHtml(item ? item.unit : '')}</td>
+                                <td class="py-2.5 px-3 text-right text-slate-600">${isCharge ? '∞' : formatNumber(stock, 3)}</td>
+                                <td class="py-2.5 px-3 text-right font-bold ${isShort ? 'text-rose-600' : 'text-emerald-600'}">${isCharge ? '—' : formatNumber(balance, 3)}</td>
+                                <td class="py-2.5 px-3 text-center">
+                                    ${isCharge
+                                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Charge</span>`
+                                        : isShort
+                                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Manquant</span>`
+                                            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">OK</span>`
+                                    }
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
             }
 
-            tbody.innerHTML = rows.map(r => `
-                <tr class="${r.isShort ? 'bg-rose-50/50' : 'hover:bg-slate-50/70'}">
-                    <td class="py-2.5 px-3">
-                        <span class="font-bold text-slate-800">${escapeHtml(r.item.code)}</span>
-                        <span class="text-xs text-slate-500 block">${escapeHtml(r.item.name)}</span>
-                    </td>
-                    <td class="py-2.5 px-3">${getCategoryBadge(r.item.category)}</td>
-                    <td class="py-2.5 px-3 text-right font-bold text-slate-800">${formatNumber(r.need, 3)} ${escapeHtml(r.item.unit)}</td>
-                    <td class="py-2.5 px-3 text-right text-slate-600">${r.item.category === 'CH' ? '∞' : formatNumber(r.stock, 3)}</td>
-                    <td class="py-2.5 px-3 text-right font-semibold ${r.isShort ? 'text-rose-600' : 'text-emerald-600'}">${r.item.category === 'CH' ? '—' : formatNumber(r.balance, 3)}</td>
-                    <td class="py-2.5 px-3 text-center">
-                        ${r.isShort
-                            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Manque ${formatNumber(Math.abs(r.balance), 2)}</span>`
-                            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">OK</span>`
-                        }
-                    </td>
-                </tr>
-            `).join('');
+            const statusBadge = document.getElementById('mrp-status-badge');
+            if (statusBadge) {
+                if (shortageCount > 0) {
+                    statusBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800';
+                    statusBadge.textContent = `Rupture sur ${shortageCount} composant(s)`;
+                } else {
+                    statusBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+                    statusBadge.textContent = 'Production Réalisable (100% couvert)';
+                }
+            }
+
+            const kpiBar = document.getElementById('mrp-kpi-bar');
+            if (kpiBar) {
+                kpiBar.innerHTML = `
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <p class="text-[11px] text-slate-500 font-semibold">Unités à Produire</p>
+                        <p class="text-lg font-bold text-slate-800 mt-0.5">${formatNumber(totalUnits, 0)}</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <p class="text-[11px] text-slate-500 font-semibold">Coût Matière Total</p>
+                        <p class="text-lg font-bold text-indigo-600 mt-0.5">${formatDA(totalCost)}</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <p class="text-[11px] text-slate-500 font-semibold">Composants Requis</p>
+                        <p class="text-lg font-bold text-slate-800 mt-0.5">${entries.length}</p>
+                    </div>
+                `;
+            }
         }
 
         function executeProductionOrder() {
-            if (!hasPermission('PRODUCTION')) {
-                showToast(`Le rôle ${appState.activeRole} ne peut pas valider d'Ordre de Fabrication.`, "error");
+            if (!hasPermission('MRP')) {
+                showToast(`Le rôle ${appState.activeRole} n'est pas autorisé à valider un OF.`, 'error');
                 return;
             }
             const useSf = document.getElementById('mrp-use-sf-stock')?.checked ?? true;
-            const { leafNeeds, sfSummary, totalUnits } = explodeRequirements(appState.mrpPlan, useSf);
+            const activePlan = {};
+            appState.mrpSelectedProducts.forEach(code => {
+                const q = Number(appState.mrpPlan[code]) || 0;
+                if (q > 0) activePlan[code] = q;
+            });
 
-            if (totalUnits <= 0) {
-                showToast("Aucune quantité à produire dans le plan.", "error");
+            if (Object.keys(activePlan).length === 0) {
+                showToast('Veuillez saisir au moins un produit fini à fabriquer.', 'error');
                 return;
             }
 
+            const { leafNeeds, sfSummary } = explodeRequirements(activePlan, useSf);
+
             for (const [code, need] of Object.entries(leafNeeds)) {
                 const item = getItemByCode(code);
-                if (item && item.category !== 'CH' && (item.stock + 1e-6) < need) {
-                    showToast(`Stock insuffisant pour ${item.code} (${item.name}).`, "error");
+                if (item && item.category !== 'CH' && item.stock + 1e-6 < need) {
+                    showToast(`Stock insuffisant pour ${item.code} (${item.name}).`, 'error');
                     return;
                 }
             }
 
-            openConfirmModal(
-                "Valider l'Ordre de Fabrication",
-                `Confirmer la production de ${totalUnits} unité(s) ? Les matières consommées seront déduites des stocks et les Produits Finis seront crédités.`,
-                () => {
-                    const ofRef = `OF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(appState.productionOrders.length + 1).padStart(3, '0')}`;
-                    const nowIso = new Date().toISOString();
+            const ofRef = `OF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(appState.productionOrders.length + 1).padStart(3, '0')}`;
+            const nowIso = new Date().toISOString();
 
-                    Object.entries(leafNeeds).forEach(([code, need]) => {
-                        const item = getItemByCode(code);
-                        if (!item || item.category === 'CH' || need <= 0) return;
-                        item.stock = Math.max(0, Number((item.stock - need).toFixed(6)));
+            Object.entries(activePlan).forEach(([pfCode, prodQty]) => {
+                const pf = getItemByCode(pfCode);
+                if (!pf) return;
+                pf.stock = Number((pf.stock + prodQty).toFixed(6));
+                appState.movements.unshift({
+                    id: generateUUID(),
+                    date: nowIso,
+                    type: 'PRODUCTION',
+                    articleCode: pf.code,
+                    quantity: prodQty,
+                    unitCost: computeUnitCost(pf.code) || pf.price || 0,
+                    reference: ofRef,
+                    warehouseFrom: 'Atelier Production',
+                    warehouseTo: 'Magasin Produits Finis',
+                    role: appState.activeRole
+                });
+            });
+
+            Object.values(sfSummary).forEach(sf => {
+                if (sf.stockUsed > 0) {
+                    const item = getItemByCode(sf.code);
+                    if (item) {
+                        item.stock = Math.max(0, Number((item.stock - sf.stockUsed).toFixed(6)));
                         appState.movements.unshift({
                             id: generateUUID(),
                             date: nowIso,
                             type: 'CONSUMPTION',
                             articleCode: item.code,
-                            quantity: -need,
+                            quantity: -sf.stockUsed,
                             unitCost: item.price || 0,
                             reference: ofRef,
-                            warehouseFrom: 'Magasin Central',
+                            warehouseFrom: 'Stock SF',
                             warehouseTo: 'Atelier Production',
                             role: appState.activeRole
                         });
-                    });
-
-                    Object.values(sfSummary).forEach(sf => {
-                        if (sf.usedStock > 0) {
-                            const sfItem = getItemByCode(sf.code);
-                            if (sfItem) {
-                                sfItem.stock = Math.max(0, Number((sfItem.stock - sf.usedStock).toFixed(6)));
-                                appState.movements.unshift({
-                                    id: generateUUID(),
-                                    date: nowIso,
-                                    type: 'CONSUMPTION',
-                                    articleCode: sfItem.code,
-                                    quantity: -sf.usedStock,
-                                    unitCost: sfItem.price || 0,
-                                    reference: ofRef,
-                                    warehouseFrom: 'Stock SF',
-                                    warehouseTo: 'Atelier Production',
-                                    role: appState.activeRole
-                                });
-                            }
-                        }
-                    });
-
-                    const producedLines = [];
-                    Object.entries(appState.mrpPlan).forEach(([pfCode, qty]) => {
-                        const q = Number(qty) || 0;
-                        if (q <= 0) return;
-                        const pfItem = getItemByCode(pfCode);
-                        if (!pfItem) return;
-                        pfItem.stock = Number((pfItem.stock + q).toFixed(6));
-                        producedLines.push({ articleCode: pfCode, quantity: q });
-                        appState.movements.unshift({
-                            id: generateUUID(),
-                            date: nowIso,
-                            type: 'PRODUCTION',
-                            articleCode: pfCode,
-                            quantity: q,
-                            unitCost: pfItem.price || 0,
-                            reference: ofRef,
-                            warehouseFrom: 'Atelier Production',
-                            warehouseTo: 'Magasin Produits Finis',
-                            role: appState.activeRole
-                        });
-                    });
-
-                    appState.productionOrders.unshift({
-                        reference: ofRef,
-                        status: 'CONFIRMED',
-                        createdAt: nowIso,
-                        role: appState.activeRole,
-                        lines: producedLines
-                    });
-
-                    saveState();
-                    renderAll();
-                    showToast(`Ordre de Fabrication ${ofRef} validé et stocks mis à jour !`, "success");
+                    }
                 }
-            );
+            });
+
+            Object.entries(leafNeeds).forEach(([code, need]) => {
+                const item = getItemByCode(code);
+                if (!item || item.category === 'CH') return;
+                item.stock = Math.max(0, Number((item.stock - need).toFixed(6)));
+                appState.movements.unshift({
+                    id: generateUUID(),
+                    date: nowIso,
+                    type: 'CONSUMPTION',
+                    articleCode: item.code,
+                    quantity: -need,
+                    unitCost: item.price || 0,
+                    reference: ofRef,
+                    warehouseFrom: 'Magasin Central',
+                    warehouseTo: 'Atelier Production',
+                    role: appState.activeRole
+                });
+            });
+
+            appState.productionOrders.push({ id: ofRef, date: nowIso, plan: activePlan });
+            saveState();
+            renderAll();
+            showToast(`Ordre de Fabrication ${ofRef} validé ! Stocks mis à jour.`, 'success');
         }
 
         // =========================================================================
-        // 6. OPTIMISATION EN NOMBRES ENTIERS (ONGLET 4)
+        // 6. ONGLET 4 : OPTIMISATION (STOCKS -> MEILLEURE COMBINAISON)
         // =========================================================================
         function renderOptTab() {
-            const pfItems = appState.items.filter(i => i.category === 'PF');
             const listEl = document.getElementById('opt-products-list');
             if (!listEl) return;
 
-            listEl.innerHTML = pfItems.map(pf => `
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-                            <input type="checkbox" class="opt-cand-check rounded text-indigo-600" data-code="${escapeHtml(pf.code)}" checked>
-                            <span>${escapeHtml(pf.code)} — ${escapeHtml(pf.name)}</span>
-                        </label>
-                        <span class="text-[11px] font-semibold text-indigo-600">${formatDA(pf.price)}</span>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2 text-[11px]">
-                        <div>
-                            <span class="text-slate-400 block">Min</span>
-                            <input type="number" min="0" value="0" class="opt-cand-min w-full bg-white border border-slate-300 rounded px-2 py-1 text-slate-700" data-code="${escapeHtml(pf.code)}">
-                        </div>
-                        <div>
-                            <span class="text-slate-400 block">Max (opt.)</span>
-                            <input type="number" min="0" placeholder="Auto" class="opt-cand-max w-full bg-white border border-slate-300 rounded px-2 py-1 text-slate-700" data-code="${escapeHtml(pf.code)}">
-                        </div>
-                        <div>
-                            <span class="text-slate-400 block">Poids</span>
-                            <input type="number" min="1" value="1" class="opt-cand-weight w-full bg-white border border-slate-300 rounded px-2 py-1 text-slate-700" data-code="${escapeHtml(pf.code)}">
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-
-            if (appState.lastOptimalCombo) {
-                renderOptResults(appState.lastOptimalCombo);
-            } else {
-                runOptimization();
+            const pfs = appState.items.filter(i => i.category === 'PF' && (appState.boms[i.code] || []).length > 0);
+            if (pfs.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400">Aucun Produit Fini avec nomenclature disponible.</p>`;
+                return;
             }
+
+            listEl.innerHTML = pfs.map(pf => {
+                const safeCode = escapeHtml(pf.code);
+                return `
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer min-w-0">
+                                <input type="checkbox" id="opt-chk-${safeCode}" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="truncate">${safeCode} — ${escapeHtml(pf.name)}</span>
+                            </label>
+                            <span class="text-xs font-semibold text-indigo-600 shrink-0">${formatDA(pf.price)}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10px] text-slate-500">Min</label>
+                                <input type="number" id="opt-min-${safeCode}" min="0" value="0" class="w-full text-xs bg-white border border-slate-300 rounded px-2 py-1">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500">Max (opt.)</label>
+                                <input type="number" id="opt-max-${safeCode}" min="0" placeholder="Auto" class="w-full text-xs bg-white border border-slate-300 rounded px-2 py-1">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500">Poids</label>
+                                <input type="number" id="opt-w-${safeCode}" min="0.1" step="0.1" value="1" class="w-full text-xs bg-white border border-slate-300 rounded px-2 py-1">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function runOptimization() {
             const objective = document.getElementById('opt-objective')?.value || 'MAX_UNITS';
             const useSf = document.getElementById('opt-use-sf-stock')?.checked ?? true;
+            const pfs = appState.items.filter(i => i.category === 'PF' && (appState.boms[i.code] || []).length > 0);
 
             const candidates = [];
-            document.querySelectorAll('.opt-cand-check').forEach(chk => {
-                if (!chk.checked) return;
-                const code = chk.dataset.code;
-                const item = getItemByCode(code);
-                if (!item || !appState.boms[code] || appState.boms[code].length === 0) return;
+            pfs.forEach(pf => {
+                const chk = document.getElementById(`opt-chk-${pf.code}`);
+                if (chk && !chk.checked) return;
+                const minVal = Math.max(0, Math.floor(Number(document.getElementById(`opt-min-${pf.code}`)?.value) || 0));
+                const rawMax = document.getElementById(`opt-max-${pf.code}`)?.value;
+                const maxVal = rawMax !== '' && rawMax !== null ? Math.max(minVal, Math.floor(Number(rawMax))) : 2500;
+                const weight = Math.max(0.1, Number(document.getElementById(`opt-w-${pf.code}`)?.value) || 1);
 
-                const minVal = Math.max(0, parseInt(document.querySelector(`.opt-cand-min[data-code="${code}"]`)?.value || '0', 10) || 0);
-                const maxRaw = document.querySelector(`.opt-cand-max[data-code="${code}"]`)?.value;
-                const userMax = maxRaw && maxRaw.trim() !== '' ? Math.max(minVal, parseInt(maxRaw, 10)) : Infinity;
-                const weight = Math.max(1, parseFloat(document.querySelector(`.opt-cand-weight[data-code="${code}"]`)?.value || '1') || 1);
-
-                const singlePlan = { [code]: 1 };
-                const { leafNeeds } = explodeRequirements(singlePlan, useSf);
-                let maxByStock = Infinity;
-                Object.entries(leafNeeds).forEach(([compCode, needPerUnit]) => {
+                const { leafNeeds } = explodeRequirements({ [pf.code]: 1 }, false);
+                let naturalBound = maxVal;
+                Object.entries(leafNeeds).forEach(([compCode, perUnit]) => {
                     const comp = getItemByCode(compCode);
-                    if (!comp || comp.category === 'CH' || needPerUnit <= 0) return;
-                    const possible = Math.floor((Number(comp.stock) || 0) / needPerUnit);
-                    if (possible < maxByStock) maxByStock = possible;
+                    if (!comp || comp.category === 'CH' || perUnit <= 0) return;
+                    const maxByComp = Math.floor((Number(comp.stock) || 0) / perUnit);
+                    if (maxByComp < naturalBound) naturalBound = maxByComp;
                 });
 
-                const upperBound = Math.min(userMax, maxByStock === Infinity ? 1000 : Math.min(maxByStock, 2500));
                 candidates.push({
-                    code,
-                    item,
-                    min: Math.min(minVal, upperBound),
-                    upperBound,
+                    code: pf.code,
+                    name: pf.name,
+                    price: Number(pf.price) || 0,
+                    min: minVal,
+                    max: Math.max(minVal, Math.min(maxVal, naturalBound)),
                     weight
                 });
             });
 
             if (candidates.length === 0) {
-                renderOptResults({ plan: {}, score: 0 });
+                showToast('Sélectionnez au moins un produit fini candidat.', 'warning');
                 return;
             }
 
-            let bestScore = -1;
-            let bestPlan = {};
-            candidates.forEach(c => bestPlan[c.code] = c.min);
+            const currentPlan = {};
+            candidates.forEach(c => { currentPlan[c.code] = c.min; });
 
-            function evaluatePlan(plan) {
-                const { leafNeeds, totalUnits, totalRevenue } = explodeRequirements(plan, useSf);
-                for (const [compCode, need] of Object.entries(leafNeeds)) {
-                    const comp = getItemByCode(compCode);
-                    if (comp && comp.category !== 'CH' && (Number(comp.stock) + 1e-6) < need) {
-                        return -1;
+            function isFeasible(planObj) {
+                const { leafNeeds } = explodeRequirements(planObj, useSf);
+                for (const [code, need] of Object.entries(leafNeeds)) {
+                    const item = getItemByCode(code);
+                    if (item && item.category !== 'CH' && (Number(item.stock) || 0) + 1e-6 < need) {
+                        return false;
                     }
                 }
-                if (objective === 'MAX_VALUE') return totalRevenue;
-                if (objective === 'PRIORITY_WEIGHTED') {
-                    return candidates.reduce((acc, c) => acc + (plan[c.code] || 0) * c.weight, 0);
-                }
-                if (objective === 'BALANCED') {
-                    const vals = candidates.map(c => plan[c.code] || 0);
-                    const minQ = Math.min(...vals);
-                    return minQ * 10000 + totalUnits;
-                }
-                return totalUnits;
+                return true;
             }
 
-            let iterations = 0;
-            const MAX_ITERATIONS = 12000;
-            const currentPlan = {};
+            if (!isFeasible(currentPlan)) {
+                showToast('Les quantités minimales demandées dépassent les stocks disponibles.', 'error');
+                return;
+            }
 
-            function branchAndBound(idx) {
-                if (iterations++ > MAX_ITERATIONS) return;
-                if (idx === candidates.length) {
-                    const sc = evaluatePlan(currentPlan);
-                    if (sc > bestScore) {
-                        bestScore = sc;
-                        bestPlan = { ...currentPlan };
-                    }
-                    return;
-                }
+            let improved = true;
+            let guard = 0;
+            while (improved && guard < 15000) {
+                improved = false;
+                guard++;
+                let bestCand = null;
+                let bestScore = -Infinity;
 
-                const cand = candidates[idx];
-                const step = cand.upperBound > 120 ? Math.max(1, Math.floor(cand.upperBound / 60)) : 1;
-                for (let val = cand.upperBound; val >= cand.min; val -= step) {
-                    currentPlan[cand.code] = val;
-                    const { leafNeeds } = explodeRequirements(currentPlan, useSf);
-                    let feasible = true;
-                    for (const [compCode, need] of Object.entries(leafNeeds)) {
-                        const comp = getItemByCode(compCode);
-                        if (comp && comp.category !== 'CH' && (Number(comp.stock) + 1e-6) < need) {
-                            feasible = false;
-                            break;
+                for (const c of candidates) {
+                    if (currentPlan[c.code] >= c.max) continue;
+                    currentPlan[c.code] += 1;
+                    if (isFeasible(currentPlan)) {
+                        let score = 1;
+                        if (objective === 'MAX_VALUE') score = c.price || 1;
+                        else if (objective === 'PRIORITY_WEIGHTED') score = c.weight;
+                        else if (objective === 'BALANCED') score = 1 / (currentPlan[c.code] + 1);
+
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestCand = c;
                         }
                     }
-                    if (feasible) {
-                        branchAndBound(idx + 1);
-                    }
-                    if (val === cand.min) break;
-                    if (val - step < cand.min) {
-                        currentPlan[cand.code] = cand.min;
-                        branchAndBound(idx + 1);
-                        break;
-                    }
+                    currentPlan[c.code] -= 1;
                 }
-                delete currentPlan[cand.code];
+
+                if (bestCand) {
+                    currentPlan[bestCand.code] += 1;
+                    improved = true;
+                }
             }
 
-            branchAndBound(0);
-            appState.lastOptimalCombo = { plan: bestPlan, score: Math.max(0, bestScore) };
-            renderOptResults(appState.lastOptimalCombo);
-        }
+            appState.lastOptimalCombo = { plan: currentPlan };
 
-        function renderOptResults(combo) {
-            const plan = combo?.plan || {};
-            const useSf = document.getElementById('opt-use-sf-stock')?.checked ?? true;
-            const { leafNeeds, totalUnits, totalRevenue } = explodeRequirements(plan, useSf);
+            const cardsEl = document.getElementById('opt-best-combo-cards');
+            const bottlenecksEl = document.getElementById('opt-bottlenecks-list');
+            document.getElementById('btn-export-opt')?.classList.remove('hidden');
+            document.getElementById('btn-apply-mrp')?.classList.remove('hidden');
 
-            const applyBtn = document.getElementById('btn-apply-mrp');
-            const expBtn = document.getElementById('btn-export-opt');
-            if (totalUnits > 0) {
-                applyBtn?.classList.remove('hidden');
-                expBtn?.classList.remove('hidden');
-            } else {
-                applyBtn?.classList.add('hidden');
-                expBtn?.classList.add('hidden');
+            let totalUnits = 0;
+            let totalValue = 0;
+            const cardsHtml = candidates.map(c => {
+                const q = currentPlan[c.code] || 0;
+                totalUnits += q;
+                totalValue += q * c.price;
+                return `
+                    <div class="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-100">
+                        <p class="text-xs font-bold text-indigo-900">${escapeHtml(c.code)}</p>
+                        <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.name)}</p>
+                        <p class="text-xl font-bold text-indigo-700 mt-1">${formatNumber(q, 0)} <span class="text-xs font-normal text-slate-500">Unité</span></p>
+                    </div>
+                `;
+            }).join('');
+
+            if (cardsEl) {
+                cardsEl.innerHTML = cardsHtml + `
+                    <div class="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200">
+                        <p class="text-xs font-bold text-emerald-800">Bilan Global</p>
+                        <p class="text-lg font-bold text-emerald-700 mt-1">${formatNumber(totalUnits, 0)} unités</p>
+                        <p class="text-xs font-semibold text-emerald-600">${formatDA(totalValue)}</p>
+                    </div>
+                `;
             }
 
-            const entries = Object.entries(plan).filter(([, q]) => q > 0);
-            document.getElementById('opt-best-combo-cards').innerHTML = entries.length === 0
-                ? `<div class="col-span-3 p-4 bg-slate-50 rounded-xl border border-slate-200 text-center text-xs text-slate-500">Aucune unité réalisable avec les stocks actuels.</div>`
-                : entries.map(([code, qty]) => {
-                    const item = getItemByCode(code);
-                    return `
-                        <div class="p-4 bg-indigo-50/70 rounded-xl border border-indigo-200">
-                            <p class="text-xs font-bold text-indigo-900">${escapeHtml(code)}</p>
-                            <p class="text-[11px] text-indigo-700 truncate">${escapeHtml(item ? item.name : code)}</p>
-                            <p class="text-2xl font-extrabold text-indigo-600 mt-1">${formatNumber(qty, 0)} <span class="text-xs font-medium text-slate-500">${escapeHtml(item?.unit || 'Unité')}</span></p>
-                        </div>
-                    `;
-                }).join('') + `
-                <div class="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200">
-                    <p class="text-xs font-bold text-emerald-900">Bilan Global</p>
-                    <p class="text-sm font-bold text-emerald-700 mt-1">${formatNumber(totalUnits, 0)} unités</p>
-                    <p class="text-xs text-emerald-600 mt-0.5">${formatDA(totalRevenue)}</p>
-                </div>`;
+            const { leafNeeds } = explodeRequirements(currentPlan, useSf);
+            if (bottlenecksEl) {
+                const usageList = Object.entries(leafNeeds)
+                    .map(([code, need]) => {
+                        const item = getItemByCode(code);
+                        if (!item || item.category === 'CH' || item.stock <= 0) return null;
+                        const pct = Math.min(100, (need / item.stock) * 100);
+                        return { item, need, pct };
+                    })
+                    .filter(Boolean)
+                    .sort((a, b) => b.pct - a.pct);
 
-            const usageList = Object.entries(leafNeeds)
-                .map(([code, need]) => {
-                    const item = getItemByCode(code);
-                    if (!item || item.category === 'CH') return null;
-                    const stock = Number(item.stock) || 0;
-                    const pct = stock > 0 ? Math.min(100, (need / stock) * 100) : 100;
-                    return { item, need, stock, pct };
-                })
-                .filter(Boolean)
-                .sort((a, b) => b.pct - a.pct);
-
-            document.getElementById('opt-bottlenecks-list').innerHTML = usageList.length === 0
-                ? `<p class="text-xs text-slate-400">Aucune consommation calculée.</p>`
-                : usageList.map(u => {
+                bottlenecksEl.innerHTML = usageList.map(u => {
                     const barColor = u.pct >= 95 ? 'bg-rose-500' : (u.pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500');
                     return `
-                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/70">
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="font-bold text-slate-700">${escapeHtml(u.item.code)} <span class="font-normal text-slate-500">${escapeHtml(u.item.name)}</span></span>
-                                <span class="font-semibold text-slate-700">${formatNumber(u.need, 2)} / ${formatNumber(u.stock, 2)} ${escapeHtml(u.item.unit)} (${u.pct.toFixed(0)}%)</span>
+                        <div class="text-xs space-y-1">
+                            <div class="flex justify-between">
+                                <span class="font-semibold text-slate-700">${escapeHtml(u.item.code)} <span class="text-slate-400 font-normal">${escapeHtml(u.item.name)}</span></span>
+                                <span class="font-bold text-slate-700">${formatNumber(u.need, 2)} / ${formatNumber(u.item.stock, 2)} ${escapeHtml(u.item.unit)} (${u.pct.toFixed(0)}%)</span>
                             </div>
-                            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                                 <div class="h-full ${barColor}" style="width: ${u.pct}%"></div>
                             </div>
                         </div>
                     `;
                 }).join('');
+            }
+
+            showToast('Combinaison optimale calculée.', 'success');
         }
 
         function applyOptimalToMrp() {
-            if (!appState.lastOptimalCombo || !appState.lastOptimalCombo.plan) return;
+            if (!appState.lastOptimalCombo) return;
             appState.mrpPlan = {};
             appState.mrpSelectedProducts = [];
             Object.entries(appState.lastOptimalCombo.plan).forEach(([code, qty]) => {
@@ -2260,11 +2169,11 @@
             });
             saveState();
             switchTab('tab-mrp');
-            showToast("Combinaison optimale chargée dans le plan MRP / OF.", "success");
+            showToast('Combinaison chargée dans le plan MRP / OF.', 'success');
         }
 
         // =========================================================================
-        // 7. JOURNAL DES MOUVEMENTS DE STOCK (ONGLET 5 - LIVRAISON & MODIFICATION)
+        // 7. JOURNAL DES MOUVEMENTS DE STOCK (ONGLET 5 - MULTI-ARTICLES & ÉDITION)
         // =========================================================================
         function onMovementTypeChange() {
             const type = document.getElementById('mov-type')?.value;
@@ -2277,35 +2186,179 @@
             const labelEl = document.getElementById('mov-article-label');
             if (labelEl) {
                 labelEl.textContent = type === 'DELIVERY'
-                    ? 'Produit Fini à livrer (PF uniquement) *'
-                    : 'Article concerné *';
+                    ? 'Produits Finis à livrer (Multi-sélection PF) *'
+                    : 'Articles concernés (Multi-sélection) *';
             }
 
-            populateMovementArticleSelect();
+            const catFilter = document.getElementById('mov-dropdown-cat');
+            if (catFilter) {
+                if (type === 'DELIVERY') {
+                    catFilter.value = 'PF';
+                    catFilter.disabled = true;
+                } else {
+                    catFilter.disabled = false;
+                    if (catFilter.value === 'PF') catFilter.value = 'ALL';
+                }
+            }
+
+            if (type === 'DELIVERY') {
+                Object.keys(appState.movSelectedLines).forEach(code => {
+                    const item = getItemByCode(code);
+                    if (!item || item.category !== 'PF') {
+                        delete appState.movSelectedLines[code];
+                    }
+                });
+            }
+
+            renderMovDropdownList();
+            renderSelectedMovementLines();
         }
 
-        function populateMovementArticleSelect() {
-            const sel = document.getElementById('mov-article-code');
-            if (!sel) return;
+        function toggleMovDropdown() {
+            const menu = document.getElementById('mov-dropdown-menu');
+            if (!menu) return;
+            menu.classList.toggle('hidden');
+            if (!menu.classList.contains('hidden')) {
+                renderMovDropdownList();
+                document.getElementById('mov-dropdown-search')?.focus();
+            }
+        }
+
+        function toggleMovArticleSelection(code) {
+            if (appState.movSelectedLines[code]) {
+                delete appState.movSelectedLines[code];
+            } else {
+                const item = getItemByCode(code);
+                if (!item) return;
+                appState.movSelectedLines[code] = {
+                    qty: '',
+                    cost: item.price || 0
+                };
+            }
+            renderMovDropdownList();
+            renderSelectedMovementLines();
+        }
+
+        function clearMovementSelection() {
+            appState.movSelectedLines = {};
+            renderMovDropdownList();
+            renderSelectedMovementLines();
+        }
+
+        function updateMovLineField(code, field, rawVal) {
+            if (!appState.movSelectedLines[code]) return;
+            if (field === 'qty') {
+                appState.movSelectedLines[code].qty = rawVal;
+            } else if (field === 'cost') {
+                appState.movSelectedLines[code].cost = Math.max(0, parseFrenchNumber(rawVal) || 0);
+            }
+        }
+
+        function renderMovDropdownList() {
+            const listEl = document.getElementById('mov-dropdown-items');
+            if (!listEl) return;
+
             const type = document.getElementById('mov-type')?.value || 'RECEIPT';
+            const q = (document.getElementById('mov-dropdown-search')?.value || '').trim().toLowerCase();
+            const catFilter = document.getElementById('mov-dropdown-cat')?.value || 'ALL';
 
             const candidates = appState.items.filter(i => {
-                if (type === 'DELIVERY') return i.category === 'PF';
-                return i.category !== 'CH';
+                if (i.category === 'CH') return false;
+                if (type === 'DELIVERY' && i.category !== 'PF') return false;
+                if (catFilter !== 'ALL' && i.category !== catFilter) return false;
+                if (!q) return true;
+                return i.code.toLowerCase().includes(q) || i.name.toLowerCase().includes(q) || (i.family || '').toLowerCase().includes(q);
             });
 
             if (candidates.length === 0) {
-                sel.innerHTML = `<option value="">Aucun article disponible</option>`;
+                listEl.innerHTML = `<p class="p-3 text-xs text-slate-400 text-center">Aucun article disponible.</p>`;
                 return;
             }
 
-            sel.innerHTML = candidates
-                .map(i => `<option value="${escapeHtml(i.code)}">${escapeHtml(i.code)} — ${escapeHtml(i.name)} (Stock: ${formatNumber(i.stock, 2)} ${escapeHtml(i.unit)})</option>`)
-                .join('');
+            listEl.innerHTML = candidates.map(item => {
+                const checked = Boolean(appState.movSelectedLines[item.code]);
+                return `
+                    <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-indigo-50/60 cursor-pointer text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMovArticleSelection('${escapeHtml(item.code)}')" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <div class="min-w-0">
+                                <span class="font-bold text-slate-800">${escapeHtml(item.code)}</span>
+                                <span class="text-slate-500 ml-1 truncate">${escapeHtml(item.name)}</span>
+                            </div>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Stock: ${formatNumber(item.stock, 2)} ${escapeHtml(item.unit)}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function renderSelectedMovementLines() {
+            const container = document.getElementById('mov-selected-lines-list');
+            const badge = document.getElementById('mov-selected-badge');
+            const btnLabel = document.getElementById('mov-dropdown-btn-label');
+            const type = document.getElementById('mov-type')?.value || 'RECEIPT';
+            if (!container) return;
+
+            const validCodes = Object.keys(appState.movSelectedLines).filter(code => {
+                const item = getItemByCode(code);
+                if (!item || item.category === 'CH') return false;
+                if (type === 'DELIVERY' && item.category !== 'PF') return false;
+                return true;
+            });
+
+            Object.keys(appState.movSelectedLines).forEach(code => {
+                if (!validCodes.includes(code)) delete appState.movSelectedLines[code];
+            });
+
+            if (badge) badge.textContent = validCodes.length;
+            if (btnLabel) {
+                btnLabel.textContent = validCodes.length === 0
+                    ? (type === 'DELIVERY' ? 'Choisir les Produits Finis à livrer...' : 'Choisir un ou plusieurs articles...')
+                    : `${validCodes.length} article(s) sélectionné(s)`;
+            }
+
+            if (validCodes.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">Sélectionnez un ou plusieurs articles dans la liste ci-dessus pour saisir leurs quantités.</p>`;
+                return;
+            }
+
+            container.innerHTML = validCodes.map(code => {
+                const item = getItemByCode(code);
+                const line = appState.movSelectedLines[code];
+                if (!item || !line) return '';
+                const safeCode = escapeHtml(item.code);
+                return `
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/90 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="text-xs font-bold text-slate-800">${safeCode}</span>
+                                <span class="text-[11px] text-slate-500 ml-1 truncate">${escapeHtml(item.name)}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[10px] font-semibold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">Stock: ${formatNumber(item.stock, 2)} ${escapeHtml(item.unit)}</span>
+                                <button type="button" onclick="toggleMovArticleSelection('${safeCode}')" class="text-slate-400 hover:text-rose-600 p-1" title="Retirer cet article">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Quantité (${escapeHtml(item.unit)}) *</label>
+                                <input type="number" step="any" required value="${escapeHtml(line.qty)}" oninput="updateMovLineField('${safeCode}', 'qty', this.value)" placeholder="ex: 100" class="w-full text-xs font-bold text-indigo-700 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Coût / Prix Unit. (DA)</label>
+                                <input type="number" step="any" min="0" value="${line.cost}" oninput="updateMovLineField('${safeCode}', 'cost', this.value)" class="w-full text-xs text-slate-700 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function renderMovementsTab() {
-            populateMovementArticleSelect();
+            renderMovDropdownList();
+            renderSelectedMovementLines();
 
             const tbody = document.getElementById('movements-table-body');
             if (!tbody) return;
@@ -2443,62 +2496,79 @@
                 return;
             }
 
-            const code = document.getElementById('mov-article-code').value;
-            const qty = parseFrenchNumber(document.getElementById('mov-qty').value);
-            const cost = Math.max(0, parseFrenchNumber(document.getElementById('mov-cost').value) || 0);
+            const selectedEntries = Object.entries(appState.movSelectedLines);
+            if (selectedEntries.length === 0) {
+                showToast("Veuillez sélectionner au moins un article dans la liste.", "error");
+                return;
+            }
+
             const ref = document.getElementById('mov-ref').value.trim();
             const whFrom = document.getElementById('mov-wh-from')?.value.trim() || '';
             const whTo = document.getElementById('mov-wh-to')?.value.trim() || '';
 
-            const item = getItemByCode(code);
-            if (!item || isNaN(qty) || qty === 0) {
-                showToast("Veuillez saisir une quantité non nulle.", "error");
-                return;
-            }
+            const validatedLines = [];
+            for (const [code, lineData] of selectedEntries) {
+                const item = getItemByCode(code);
+                const qty = parseFrenchNumber(lineData.qty);
+                const cost = Math.max(0, parseFrenchNumber(lineData.cost) || 0);
 
-            if (type === 'DELIVERY' && item.category !== 'PF') {
-                showToast("Une livraison ne peut concerner qu'un Produit Fini (PF).", "error");
-                return;
-            }
-
-            let signedQty = qty;
-            if (type === 'RECEIPT') {
-                const addQty = Math.abs(qty);
-                signedQty = addQty;
-                if (cost > 0 && (item.stock + addQty) > 0) {
-                    item.price = Number((((item.stock * item.price) + (addQty * cost)) / (item.stock + addQty)).toFixed(4));
-                }
-                item.stock = Number((item.stock + addQty).toFixed(6));
-            } else if (type === 'DELIVERY') {
-                const delQty = Math.abs(qty);
-                if (item.stock + 1e-6 < delQty) {
-                    showToast(`Stock insuffisant pour livrer ${delQty} ${item.unit} de ${item.code}.`, "error");
+                if (!item || isNaN(qty) || qty === 0) {
+                    showToast(`Veuillez saisir une quantité valide non nulle pour ${code}.`, "error");
                     return;
                 }
-                signedQty = -delQty;
-                item.stock = Math.max(0, Number((item.stock - delQty).toFixed(6)));
-            } else if (type === 'ADJUSTMENT') {
-                item.stock = Math.max(0, Number((item.stock + qty).toFixed(6)));
+                if (type === 'DELIVERY' && item.category !== 'PF') {
+                    showToast(`Une livraison ne peut concerner qu'un Produit Fini (${code}).`, "error");
+                    return;
+                }
+                if (type === 'DELIVERY') {
+                    const delQty = Math.abs(qty);
+                    if (item.stock + 1e-6 < delQty) {
+                        showToast(`Stock insuffisant pour livrer ${delQty} ${item.unit} de ${item.code}.`, "error");
+                        return;
+                    }
+                }
+                validatedLines.push({ item, qty, cost });
             }
 
-            appState.movements.unshift({
-                id: generateUUID(),
-                date: new Date().toISOString(),
-                type,
-                articleCode: item.code,
-                quantity: signedQty,
-                unitCost: cost || item.price || 0,
-                reference: ref || `${type === 'DELIVERY' ? 'BL' : 'MVT'}-${Date.now().toString().slice(-5)}`,
-                warehouseFrom: type === 'DELIVERY' ? 'Magasin Produits Finis' : whFrom,
-                warehouseTo: type === 'DELIVERY' ? 'Client' : whTo,
-                role: appState.activeRole
+            const batchRef = ref || `${type === 'DELIVERY' ? 'BL' : 'MVT'}-${Date.now().toString().slice(-5)}`;
+            const nowIso = new Date().toISOString();
+
+            validatedLines.forEach(({ item, qty, cost }) => {
+                let signedQty = qty;
+                if (type === 'RECEIPT') {
+                    const addQty = Math.abs(qty);
+                    signedQty = addQty;
+                    if (cost > 0 && (item.stock + addQty) > 0) {
+                        item.price = Number((((item.stock * item.price) + (addQty * cost)) / (item.stock + addQty)).toFixed(4));
+                    }
+                    item.stock = Number((item.stock + addQty).toFixed(6));
+                } else if (type === 'DELIVERY') {
+                    const delQty = Math.abs(qty);
+                    signedQty = -delQty;
+                    item.stock = Math.max(0, Number((item.stock - delQty).toFixed(6)));
+                } else if (type === 'ADJUSTMENT') {
+                    item.stock = Math.max(0, Number((item.stock + qty).toFixed(6)));
+                }
+
+                appState.movements.unshift({
+                    id: generateUUID(),
+                    date: nowIso,
+                    type,
+                    articleCode: item.code,
+                    quantity: signedQty,
+                    unitCost: cost || item.price || 0,
+                    reference: batchRef,
+                    warehouseFrom: type === 'DELIVERY' ? 'Magasin Produits Finis' : whFrom,
+                    warehouseTo: type === 'DELIVERY' ? 'Client' : whTo,
+                    role: appState.activeRole
+                });
             });
 
+            appState.movSelectedLines = {};
             saveState();
             renderAll();
-            document.getElementById('mov-qty').value = '';
             document.getElementById('mov-ref').value = '';
-            showToast(`Mouvement ${type} enregistré pour ${item.code}.`, "success");
+            showToast(`${validatedLines.length} mouvement(s) ${type} enregistré(s) sous la réf. ${batchRef}.`, "success");
         }
 
         // =========================================================================
@@ -3030,6 +3100,11 @@
                 const mrpMenu = document.getElementById('mrp-dropdown-menu');
                 if (mrpWrap && mrpMenu && !mrpWrap.contains(e.target)) {
                     mrpMenu.classList.add('hidden');
+                }
+                const movWrap = document.getElementById('mov-dropdown-wrapper');
+                const movMenu = document.getElementById('mov-dropdown-menu');
+                if (movWrap && movMenu && !movWrap.contains(e.target)) {
+                    movMenu.classList.add('hidden');
                 }
             });
         }
