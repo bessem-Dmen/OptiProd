@@ -58,7 +58,7 @@
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
                             OptiProd <span class="text-xs font-semibold uppercase tracking-wider bg-indigo-500/30 text-indigo-200 px-2 py-0.5 rounded border border-indigo-400/30">MRP • SQL • DA</span>
                         </h1>
-                        <p class="text-xs text-slate-400 hidden sm:block">Nomenclatures multi-niveaux, Optimisation & Export SQL Server (SSMS)</p>
+                        <p class="text-xs text-slate-400 hidden sm:block">Nomenclatures multi-niveaux, Optimisation & Connexion Directe SQL Server</p>
                     </div>
                 </div>
 
@@ -78,24 +78,29 @@
                         </select>
                     </div>
 
+                    <!-- Synchronisation Directe SQL Server -->
+                    <button id="btn-sync-sqlserver" onclick="syncDirectSQLServer()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Envoyer directement vers TAHWEEL-DZ-2\SQLEXPRESS (via passerelle localhost:3000)">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span class="hidden md:inline">Sync SQL Server</span>
+                        <span class="md:hidden">Sync</span>
+                    </button>
+
                     <!-- Export SQL Server (SSMS) -->
                     <button onclick="exportSQLServer()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Générer le script T-SQL compatible avec SQL Server / SSMS">
                         <i class="fa-solid fa-database"></i>
-                        <span class="hidden md:inline">Exporter SQL (.sql)</span>
+                        <span class="hidden md:inline">Script (.sql)</span>
                         <span class="md:hidden">SQL</span>
                     </button>
 
                     <!-- Sauvegarde JSON -->
                     <button onclick="exportBackupJSON()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Sauvegarder toute la base locale en JSON">
                         <i class="fa-solid fa-download"></i>
-                        <span class="hidden lg:inline">Sauvegarde (.json)</span>
-                        <span class="lg:hidden">JSON</span>
+                        <span class="hidden lg:inline">JSON</span>
                     </button>
 
                     <!-- Import JSON -->
                     <button onclick="triggerImportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Restaurer une sauvegarde JSON">
                         <i class="fa-solid fa-upload text-sky-400"></i>
-                        <span class="hidden lg:inline">Importer (.json)</span>
                     </button>
                     <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)">
                     
@@ -585,9 +590,9 @@
                             <input type="checkbox" id="mov-group-of-toggle" checked onchange="renderMovementsTab()" class="rounded text-indigo-600 focus:ring-indigo-500">
                             <span>Regrouper les OF (Entrées PF + Sorties MP)</span>
                         </label>
-                        <button onclick="exportSQLServer()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-database"></i>
-                            <span>Générer Script SQL</span>
+                        <button onclick="syncDirectSQLServer()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Sync SQL Server</span>
                         </button>
                     </div>
                 </div>
@@ -744,10 +749,11 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- SCRIPT LOGIQUE MÉTIER, MRP, OPTIMISATION & EXPORT SQL SERVER (SSMS)   -->
+    <!-- SCRIPT LOGIQUE MÉTIER, MRP, OPTIMISATION & SYNCHRO SQL SERVER         -->
     <!-- ===================================================================== -->
     <script>
         const STORAGE_KEY = 'optiprod_mrp_data_v1';
+        const SQL_BRIDGE_URL = 'http://localhost:3000';
         const PRODUCT_FAMILIES = ['Ballon enfant', 'Slime', 'Ballon foot'];
 
         const DEFAULT_DATA = {
@@ -1042,6 +1048,42 @@
             );
         }
 
+        // =========================================================================
+        // 2. SYNCHRONISATION DIRECTE AVEC LA PASSERELLE SQL SERVER (LOCALHOST:3000)
+        // =========================================================================
+        async function syncDirectSQLServer() {
+            const btn = document.getElementById('btn-sync-sqlserver');
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('opacity-75');
+            }
+            try {
+                const res = await fetch(`${SQL_BRIDGE_URL}/api/sync`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        items: appState.items,
+                        boms: appState.boms,
+                        bomVersions: appState.bomVersions,
+                        movements: appState.movements
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    showToast(`Synchronisé avec SQL Server (${data.syncedArticles} articles, ${data.syncedMovements} mouvements).`, 'success');
+                } else {
+                    showToast(`Erreur SQL Server : ${data.error || 'Échec de synchronisation'}`, 'error');
+                }
+            } catch (err) {
+                showToast('Passerelle locale (localhost:3000) non démarrée. Lancez "npm start" ou utilisez "Script (.sql)".', 'warning');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-75');
+                }
+            }
+        }
+
         function renderKpis() {
             const itemsBadge = document.getElementById('badge-items-count');
             const movBadge = document.getElementById('badge-mov-count');
@@ -1175,10 +1217,8 @@
             const sortBy = document.getElementById('mov-sort-by')?.value || 'DATE_DESC';
             const groupOfEnabled = document.getElementById('mov-group-of-toggle')?.checked ?? true;
 
-            // Conserver l'index réel dans appState.movements pour permettre l'édition et la suppression directes
             let indexed = appState.movements.map((m, origIdx) => ({ m, origIdx }));
 
-            // Filtrage
             indexed = indexed.filter(({ m }) => {
                 const isOfLine = (m.type === 'PRODUCTION' || m.type === 'CONSUMPTION') || String(m.reference || '').toUpperCase().startsWith('OF-');
                 if (typeFilter === 'OF_GROUP' && !isOfLine) return false;
@@ -1190,7 +1230,6 @@
                 return haystack.includes(searchQ);
             });
 
-            // Tri
             indexed.sort((a, b) => {
                 if (sortBy === 'DATE_ASC') return new Date(a.m.date) - new Date(b.m.date);
                 if (sortBy === 'DATE_DESC') return new Date(b.m.date) - new Date(a.m.date);
@@ -1210,13 +1249,11 @@
                 return;
             }
 
-            // Mode liste plate sans regroupement OF
             if (!groupOfEnabled) {
                 tbody.innerHTML = indexed.map(({ m, origIdx }) => renderMovementRowHtml(m, origIdx, false)).join('');
                 return;
             }
 
-            // Mode regroupé : rassembler toutes les lignes d'un même Ordre de Fabrication (PRODUCTION + CONSUMPTION)
             const blocks = [];
             const ofGroupsMap = new Map();
 
@@ -1242,7 +1279,6 @@
                     return renderMovementRowHtml(block.entry.m, block.entry.origIdx, false);
                 }
 
-                // Trier à l'intérieur de l'OF : Entrées Produits Finis (PRODUCTION) en haut, puis Sorties (CONSUMPTION) en bas
                 const sortedEntries = [...block.entries].sort((a, b) => {
                     const rankA = a.m.type === 'PRODUCTION' ? 0 : 1;
                     const rankB = b.m.type === 'PRODUCTION' ? 0 : 1;
@@ -2808,21 +2844,21 @@
             lines.push(`END;`);
             lines.push(``);
             lines.push(`IF OBJECT_ID(N'dbo.stock_movement', N'U') IS NULL`);
-        lines.push(`BEGIN`);
-        lines.push(`    CREATE TABLE dbo.stock_movement (`);
-        lines.push(`        id BIGINT IDENTITY(1,1) PRIMARY KEY,`);
-        lines.push(`        article_id BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.article(id),`);
-        lines.push(`        movement_type NVARCHAR(20) NOT NULL CHECK (movement_type IN ('RECEIPT', 'DELIVERY', 'CONSUMPTION', 'PRODUCTION', 'TRANSFER', 'ADJUSTMENT')),`);
-        lines.push(`        quantity DECIMAL(18,6) NOT NULL,`);
-        lines.push(`        unit_cost_da DECIMAL(18,6) NOT NULL DEFAULT 0,`);
-        lines.push(`        reference NVARCHAR(100) NULL,`);
-        lines.push(`        warehouse_from NVARCHAR(100) NULL,`);
-        lines.push(`        warehouse_to NVARCHAR(100) NULL,`);
-        lines.push(`        user_id BIGINT NULL,`);
-        lines.push(`        client_operation_id UNIQUEIDENTIFIER UNIQUE,`);
-        lines.push(`        created_at DATETIME2 NOT NULL DEFAULT GETDATE()`);
-        lines.push(`    );`);
-        lines.push(`END;`);
+            lines.push(`BEGIN`);
+            lines.push(`    CREATE TABLE dbo.stock_movement (`);
+            lines.push(`        id BIGINT IDENTITY(1,1) PRIMARY KEY,`);
+            lines.push(`        article_id BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.article(id),`);
+            lines.push(`        movement_type NVARCHAR(20) NOT NULL CHECK (movement_type IN ('RECEIPT', 'DELIVERY', 'CONSUMPTION', 'PRODUCTION', 'TRANSFER', 'ADJUSTMENT')),`);
+            lines.push(`        quantity DECIMAL(18,6) NOT NULL,`);
+            lines.push(`        unit_cost_da DECIMAL(18,6) NOT NULL DEFAULT 0,`);
+            lines.push(`        reference NVARCHAR(100) NULL,`);
+            lines.push(`        warehouse_from NVARCHAR(100) NULL,`);
+            lines.push(`        warehouse_to NVARCHAR(100) NULL,`);
+            lines.push(`        user_id BIGINT NULL,`);
+            lines.push(`        client_operation_id UNIQUEIDENTIFIER UNIQUE,`);
+            lines.push(`        created_at DATETIME2 NOT NULL DEFAULT GETDATE()`);
+            lines.push(`    );`);
+            lines.push(`END;`);
             lines.push(`GO`);
             lines.push(``);
             lines.push(`SET XACT_ABORT ON;`);
