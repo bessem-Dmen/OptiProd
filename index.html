@@ -900,16 +900,16 @@
                 const res = await fetch(`${SQL_BRIDGE_URL}/api/load`);
                 if (!res.ok) return false;
                 const data = await res.json();
-                if (!data.ok || !Array.isArray(data.items) || data.items.length === 0) {
+                if (!data.ok || !Array.isArray(data.items)) {
                     return false;
                 }
 
                 const clean = sanitizeState({
                     activeRole: appState.activeRole,
                     items: data.items,
-                    boms: data.boms,
-                    bomVersions: data.bomVersions,
-                    movements: data.movements,
+                    boms: data.boms || {},
+                    bomVersions: data.bomVersions || {},
+                    movements: data.movements || [],
                     mrpPlan: appState.mrpPlan,
                     productionOrders: appState.productionOrders
                 });
@@ -1525,9 +1525,10 @@
                     });
                     appState.selectedBomProducts = appState.selectedBomProducts.filter(c => c !== code);
                     appState.mrpSelectedProducts = appState.mrpSelectedProducts.filter(c => c !== code);
-                    saveState(true);
+                    saveStateToStorageOnly();
                     renderAll();
-                    showToast(`Article ${code} supprimé.`, 'info');
+                    syncDirectSQLServer(false);
+                    showToast(`Article ${code} supprimé et synchronisé avec SQL Server.`, 'info');
                 }
             );
         }
