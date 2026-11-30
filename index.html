@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="http://localhost:3000/manifest.json">
     <title>OptiProd MRP - Gestion Industrielle, BOM & SQL Server</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -79,75 +81,79 @@
                         <span class="md:hidden">Sync</span>
                     </button>
 
-                    <button onclick="exportSQLServer()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Générer le script T-SQL compatible avec SQL Server / SSMS">
-                        <i class="fa-solid fa-database"></i>
-                        <span class="hidden md:inline">Script (.sql)</span>
-                        <span class="md:hidden">SQL</span>
+                    <button id="btn-install-pwa" onclick="installOptiProdApp()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Installer OptiProd MRP comme application sur ce PC">
+                        <i class="fa-solid fa-window-restore"></i>
+                        <span class="hidden md:inline">Installer App</span>
                     </button>
 
-                    <button onclick="exportBackupJSON()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Sauvegarder toute la base en JSON">
+                    <button onclick="exportSQLServer()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Générer le script T-SQL compatible avec SQL Server / SSMS">
+                        <i class="fa-solid fa-database"></i>
+                        <span class="hidden lg:inline">Script (.sql)</span>
+                    </button>
+
+                    <button onclick="exportBackupJSON()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Télécharger une sauvegarde complète (.json)">
                         <i class="fa-solid fa-download"></i>
                         <span class="hidden lg:inline">JSON</span>
                     </button>
 
-                    <button onclick="triggerImportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Restaurer une sauvegarde JSON">
-                        <i class="fa-solid fa-upload text-sky-400"></i>
+                    <button onclick="triggerImportJSON()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1" title="Restaurer une sauvegarde (.json)">
+                        <i class="fa-solid fa-upload"></i>
                     </button>
                     <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)">
-                    
-                    <button onclick="confirmResetData()" class="bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg border border-slate-700 hover:border-rose-800 transition flex items-center gap-1.5" title="Réinitialiser avec les données d'exemple">
-                        <i class="fa-solid fa-rotate-left text-amber-400"></i>
+
+                    <button onclick="confirmResetData()" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1" title="Réinitialiser les données">
+                        <i class="fa-solid fa-rotate-left"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Navigation par Onglets -->
-            <nav class="flex space-x-1 overflow-x-auto pb-0 pt-1 border-t border-slate-800" id="main-tabs">
-                <button onclick="switchTab('tab-items')" data-tab="tab-items" class="tab-btn active whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-indigo-500 text-white flex items-center gap-2 transition">
-                    <i class="fa-solid fa-boxes-stacked text-indigo-400"></i>
+            <!-- Onglets de Navigation -->
+            <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto border-t border-slate-800 pt-1" aria-label="Tabs">
+                <button data-tab="tab-items" onclick="switchTab('tab-items')" class="tab-btn active border-b-2 border-indigo-500 text-white px-3 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-boxes-stacked"></i>
                     <span>1. Articles & Stocks</span>
-                    <span id="badge-items-count" class="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-full">0</span>
+                    <span id="badge-items-count" class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
-                <button onclick="switchTab('tab-bom')" data-tab="tab-bom" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition">
-                    <i class="fa-solid fa-sitemap text-sky-400"></i>
+                <button data-tab="tab-bom" onclick="switchTab('tab-bom')" class="tab-btn border-b-2 border-transparent text-slate-400 hover:text-slate-200 px-3 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-sitemap"></i>
                     <span>2. Nomenclatures (BOM)</span>
                 </button>
-                <button onclick="switchTab('tab-mrp')" data-tab="tab-mrp" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition">
-                    <i class="fa-solid fa-calculator text-emerald-400"></i>
-                    <span>3. Production &rarr; Besoins (MRP)</span>
+                <button data-tab="tab-mrp" onclick="switchTab('tab-mrp')" class="tab-btn border-b-2 border-transparent text-slate-400 hover:text-slate-200 px-3 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>3. Production → Besoins (MRP)</span>
                 </button>
-                <button onclick="switchTab('tab-opt')" data-tab="tab-opt" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition">
-                    <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
-                    <span>4. Stocks &rarr; Meilleure Combinaison</span>
+                <button data-tab="tab-opt" onclick="switchTab('tab-opt')" class="tab-btn border-b-2 border-transparent text-slate-400 hover:text-slate-200 px-3 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>4. Stocks → Meilleure Combinaison</span>
                 </button>
-                <button onclick="switchTab('tab-movements')" data-tab="tab-movements" class="tab-btn whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition">
-                    <i class="fa-solid fa-arrow-right-arrow-left text-rose-400"></i>
+                <button data-tab="tab-movements" onclick="switchTab('tab-movements')" class="tab-btn border-b-2 border-transparent text-slate-400 hover:text-slate-200 px-3 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-right-left"></i>
                     <span>5. Mouvements & OF</span>
-                    <span id="badge-mov-count" class="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-full">0</span>
+                    <span id="badge-mov-count" class="bg-slate-700 text-slate-200 text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
             </nav>
         </div>
     </header>
 
-    <!-- Zone de Notification Toast -->
+    <!-- Zone de Notifications Toast -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Contenu Principal -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
         <!-- ONGLET 1 : ARTICLES & STOCKS -->
         <section id="tab-items" class="tab-content active space-y-6">
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3" id="kpi-cards"></div>
+            <div id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-4">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button onclick="filterItems('ALL')" class="filter-cat-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition" data-cat="ALL">Tous</button>
-                    <button onclick="filterItems('MP')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition" data-cat="MP">Matières Premières (MP)</button>
-                    <button onclick="filterItems('EMB')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition" data-cat="EMB">Emballages (EMB)</button>
-                    <button onclick="filterItems('SF')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition" data-cat="SF">Semi-Finis (SF)</button>
-                    <button onclick="filterItems('PF')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition" data-cat="PF">Produits Finis (PF)</button>
-                    <button onclick="filterItems('CH')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition" data-cat="CH">Charges (CH)</button>
-                    <select id="filter-family-select" onchange="filterByFamily(this.value)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 outline-none cursor-pointer" title="Filtrer les Produits Finis par famille">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button data-cat="ALL" onclick="filterItems('ALL')" class="filter-cat-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition">Tous</button>
+                    <button data-cat="MP" onclick="filterItems('MP')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Matières Premières (MP)</button>
+                    <button data-cat="EMB" onclick="filterItems('EMB')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Emballages (EMB)</button>
+                    <button data-cat="SF" onclick="filterItems('SF')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Semi-Finis (SF)</button>
+                    <button data-cat="PF" onclick="filterItems('PF')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Produits Finis (PF)</button>
+                    <button data-cat="CH" onclick="filterItems('CH')" class="filter-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Charges (CH)</button>
+                    <select id="filter-family-select" onchange="filterByFamily(this.value)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 outline-none cursor-pointer">
                         <option value="ALL">Famille PF : Toutes</option>
                         <option value="Ballon enfant">Ballon enfant</option>
                         <option value="Slime">Slime</option>
@@ -156,20 +162,23 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative flex-grow sm:flex-grow-0">
-                        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="search-item-input" oninput="renderItemsTable()" placeholder="Référence ou désignation..." class="pl-8 pr-3 py-2 w-full sm:w-44 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <div class="relative flex-1 sm:w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="search-item-input" oninput="renderItemsTable()" placeholder="Référence ou désignation..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
-                    <button onclick="exportAllDataCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-300/80 transition flex items-center gap-1.5 whitespace-nowrap" title="Exporter les articles et stocks au format Excel (.xlsx)">
-                        <i class="fa-solid fa-file-excel text-emerald-600"></i>
+
+                    <button onclick="exportAllDataCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel"></i>
                         <span>Exporter Excel (.xlsx)</span>
                     </button>
-                    <button onclick="triggerImportStocksCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-300/80 transition flex items-center gap-1.5 whitespace-nowrap" title="Importer un fichier Excel (.xlsx) ou CSV">
-                        <i class="fa-solid fa-file-import text-sky-600"></i>
+
+                    <button onclick="triggerImportStocksCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-import"></i>
                         <span>Importer Excel (.xlsx)</span>
                     </button>
-                    <input type="file" id="import-csv-input" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="hidden" onchange="handleImportStocksCSV(event)">
-                    <button onclick="openItemModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-lg shadow-sm transition flex items-center gap-2 whitespace-nowrap">
+                    <input type="file" id="import-csv-input" accept=".xlsx,.xls,.csv,text/csv" class="hidden" onchange="handleImportStocksCSV(event)">
+
+                    <button onclick="openItemModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
                         <i class="fa-solid fa-plus"></i>
                         <span>Nouvel Article</span>
                     </button>
@@ -180,7 +189,7 @@
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                                 <th class="py-3.5 px-4">Référence</th>
                                 <th class="py-3.5 px-4">Désignation</th>
                                 <th class="py-3.5 px-4">Catégorie / Famille</th>
@@ -198,45 +207,27 @@
         </section>
 
         <!-- ONGLET 2 : NOMENCLATURES (BOM) -->
-        <section id="tab-bom" class="tab-content space-y-5">
-            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-start gap-3">
-                    <i class="fa-solid fa-circle-info text-indigo-600 mt-0.5 text-lg"></i>
-                    <div class="text-sm text-indigo-900">
-                        <p class="font-semibold">Nomenclatures Multi-Niveaux & Taux de Perte (<code>scrap_rate</code>)</p>
-                        <p class="text-indigo-700 mt-0.5">Sélectionnez un ou plusieurs Produits Finis / Semi-Finis via la liste déroulante ci-dessous pour afficher et modifier leurs recettes côte à côte.</p>
+        <section id="tab-bom" class="tab-content space-y-6">
+            <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800">Nomenclatures Multi-Niveaux (Produits Finis & Semi-Finis)</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            <span id="count-pf-bom" class="font-bold text-indigo-600">0</span> Produit(s) Fini(s) &bull;
+                            <span id="count-sf-bom" class="font-bold text-sky-600">0</span> Semi-Fini(s) disponibles dans la liste déroulante
+                        </p>
                     </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="exportBomXLSX()" class="bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 shadow-2xs transition flex items-center gap-1.5" title="Exporter toutes les nomenclatures en Excel (.xlsx)">
-                        <i class="fa-solid fa-file-excel text-emerald-600"></i>
-                        <span>Export (.xlsx)</span>
-                    </button>
-                    <button onclick="triggerImportBomXLSX()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Importer les nomenclatures depuis un fichier Excel (.xlsx)">
-                        <i class="fa-solid fa-file-import"></i>
-                        <span>Import (.xlsx)</span>
-                    </button>
-                    <input type="file" id="import-bom-input" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="hidden" onchange="handleImportBomXLSX(event)">
-                </div>
-            </div>
 
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-2 flex-grow">
+                    <div class="flex flex-wrap items-center gap-2">
                         <div class="relative" id="bom-dropdown-wrapper">
-                            <button type="button" onclick="toggleBomDropdown()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2">
-                                <i class="fa-solid fa-list-check text-indigo-400"></i>
-                                <span>Sélectionner Articles (PF / SF)</span>
-                                <span id="bom-selected-badge" class="bg-indigo-600 text-white text-xs px-2 py-0.5 rounded-full">1</span>
-                                <i class="fa-solid fa-chevron-down text-xs ml-1"></i>
+                            <button type="button" onclick="toggleBomDropdown()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition flex items-center gap-2">
+                                <i class="fa-solid fa-list-check"></i>
+                                <span>Choisir Articles (<span id="bom-selected-badge">0</span>)</span>
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
                             </button>
-
-                            <div id="bom-dropdown-menu" class="hidden absolute left-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 z-40 p-3 space-y-2.5">
-                                <div class="flex gap-2">
-                                    <div class="relative flex-grow">
-                                        <i class="fa-solid fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                        <input type="text" id="bom-dropdown-search" oninput="renderBomDropdownList()" placeholder="Rechercher référence ou nom..." class="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
-                                    </div>
+                            <div id="bom-dropdown-menu" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-xl border border-slate-200 z-40 p-3 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <input type="text" id="bom-dropdown-search" oninput="renderBomDropdownList()" placeholder="Rechercher un PF ou SF..." class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500">
                                     <select id="bom-dropdown-family" onchange="renderBomDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
                                         <option value="ALL">Toutes familles</option>
                                         <option value="Ballon enfant">Ballon enfant</option>
@@ -245,138 +236,141 @@
                                         <option value="SF">Semi-Finis (SF)</option>
                                     </select>
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
-                                    <span>Cochez un ou plusieurs articles :</span>
-                                    <button type="button" onclick="clearBomSelection()" class="text-rose-600 hover:underline font-medium">Tout décocher</button>
+                                <div id="bom-dropdown-items" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
+                                <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
+                                    <button type="button" onclick="clearBomSelection()" class="text-rose-600 hover:underline font-medium">Tout désélectionner</button>
+                                    <button type="button" onclick="toggleBomDropdown()" class="bg-indigo-600 text-white px-3 py-1 rounded-lg font-semibold">Fermer</button>
                                 </div>
-                                <div id="bom-dropdown-items" class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-1.5 flex-grow sm:flex-grow-0">
-                            <select id="bom-quick-select" onchange="quickAddBomSelection(this.value); this.value='';" class="text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 hover:bg-white focus:ring-2 focus:ring-indigo-500 outline-none max-w-xs sm:max-w-sm">
-                                <option value="">+ Ajouter rapidement un article...</option>
-                            </select>
-                        </div>
-                    </div>
+                        <select id="bom-quick-select" onchange="quickAddBomSelection(this.value); this.value='';" class="text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">+ Ajouter rapidement un article...</option>
+                        </select>
 
-                    <div class="text-xs text-slate-500 flex items-center gap-3">
-                        <span>PF : <strong class="text-indigo-600" id="count-pf-bom">0</strong></span>
-                        <span>SF : <strong class="text-sky-600" id="count-sf-bom">0</strong></span>
+                        <button onclick="exportBomXLSX()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Exporter BOM</span>
+                        </button>
+
+                        <button onclick="triggerImportBomXLSX()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-import"></i>
+                            <span>Importer BOM</span>
+                        </button>
+                        <input type="file" id="import-bom-input" accept=".xlsx,.xls,.csv,text/csv" class="hidden" onchange="handleImportBomXLSX(event)">
                     </div>
                 </div>
 
-                <div id="bom-selected-chips" class="flex flex-wrap items-center gap-2 pt-1"></div>
+                <div id="bom-selected-chips" class="flex flex-wrap gap-2"></div>
             </div>
 
             <div id="bom-editor-container" class="space-y-6"></div>
         </section>
 
-        <!-- ONGLET 3 : MRP -->
+        <!-- ONGLET 3 : CALCUL DES BESOINS (MRP) & ORDRES DE FABRICATION -->
         <section id="tab-mrp" class="tab-content space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-5 space-y-4">
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <div>
-                                <h2 class="text-base font-bold text-slate-800">Plan de Production / Ordre de Fabrication</h2>
-                                <p class="text-xs text-slate-500">Sélectionnez les Produits Finis à fabriquer</p>
-                            </div>
-                            <button onclick="clearMrpInputs()" class="text-xs text-slate-500 hover:text-indigo-600 font-medium underline">Tout vider</button>
+                <div class="lg:col-span-5 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">Plan de Production (Produits Finis)</h2>
+                            <p class="text-xs text-slate-500">Sélectionnez un ou plusieurs produits et saisissez les quantités</p>
                         </div>
 
-                        <div class="mb-4 p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <div class="relative flex-grow" id="mrp-dropdown-wrapper">
-                                    <button type="button" onclick="toggleMrpDropdown()" class="w-full bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 shadow-2xs transition flex items-center justify-between gap-2">
-                                        <span class="flex items-center gap-2">
-                                            <i class="fa-solid fa-plus-circle text-indigo-600"></i>
-                                            <span>Choisir Produits Finis (Multi-sélection)</span>
-                                        </span>
-                                        <i class="fa-solid fa-chevron-down text-slate-400"></i>
-                                    </button>
-
-                                    <div id="mrp-dropdown-menu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-2xl border border-slate-200 z-40 p-3 space-y-2">
-                                        <div class="flex gap-1.5">
-                                            <input type="text" id="mrp-dropdown-search" oninput="renderMrpDropdownList()" placeholder="Rechercher PF..." class="flex-grow px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
-                                            <select id="mrp-dropdown-family" onchange="renderMrpDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
-                                                <option value="ALL">Toutes familles</option>
-                                                <option value="Ballon enfant">Ballon enfant</option>
-                                                <option value="Slime">Slime</option>
-                                                <option value="Ballon foot">Ballon foot</option>
-                                            </select>
-                                        </div>
-                                        <div id="mrp-dropdown-items" class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
-                                    </div>
+                        <div class="relative" id="mrp-dropdown-wrapper">
+                            <button type="button" onclick="toggleMrpDropdown()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus-circle"></i>
+                                <span>Choisir Produits Finis</span>
+                                <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                            </button>
+                            <div id="mrp-dropdown-menu" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 z-40 p-3 space-y-2">
+                                <div class="flex items-center gap-1.5">
+                                    <input type="text" id="mrp-dropdown-search" oninput="renderMrpDropdownList()" placeholder="Filtrer PF..." class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <select id="mrp-dropdown-family" onchange="renderMrpDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
+                                        <option value="ALL">Toutes</option>
+                                        <option value="Ballon enfant">Ballon enfant</option>
+                                        <option value="Slime">Slime</option>
+                                        <option value="Ballon foot">Ballon foot</option>
+                                    </select>
+                                </div>
+                                <div id="mrp-dropdown-items" class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
+                                <div class="flex justify-between pt-1 border-t border-slate-100 text-xs">
+                                    <button type="button" onclick="clearMrpInputs()" class="text-rose-600 hover:underline">Vider</button>
+                                    <button type="button" onclick="toggleMrpDropdown()" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-semibold">OK</button>
                                 </div>
                             </div>
                         </div>
-
-                        <div id="mrp-inputs-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
-
-                        <div class="mt-5 pt-4 border-t border-slate-100 space-y-3">
-                            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-                                <input type="checkbox" id="mrp-use-sf-stock" checked onchange="calculateMRP()" class="rounded text-indigo-600 focus:ring-indigo-500">
-                                <span>Utiliser d'abord le stock de Semi-Finis existant</span>
-                            </label>
-
-                            <button onclick="executeProductionOrder()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
-                                <i class="fa-solid fa-check-double"></i>
-                                <span>Valider l'Ordre de Fabrication (Déduire Stocks)</span>
-                            </button>
-                        </div>
                     </div>
 
-                    <div id="mrp-sf-summary-card" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hidden">
-                        <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
-                            <i class="fa-solid fa-layer-group text-sky-500"></i>
-                            <span>Bilan des Semi-Finis Intermédiaires</span>
-                        </h3>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-xs text-left">
-                                <thead>
-                                    <tr class="border-b border-slate-200 text-slate-500">
-                                        <th class="py-2">Semi-Fini</th>
-                                        <th class="py-2 text-right">Besoin Brut</th>
-                                        <th class="py-2 text-right">Stock SF</th>
-                                        <th class="py-2 text-right">À Fabriquer</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="mrp-sf-table-body" class="divide-y divide-slate-100"></tbody>
-                            </table>
+                    <div id="mrp-inputs-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+
+                    <div class="pt-3 border-t border-slate-100 space-y-3">
+                        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                            <input type="checkbox" id="mrp-use-sf-stock" checked onchange="calculateMRP()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span>Déduire le stock disponible des Semi-Finis (SF) avant fabrication</span>
+                        </label>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="calculateMRP()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-gears"></i>
+                                <span>Calculer Besoins</span>
+                            </button>
+                            <button type="button" onclick="executeProductionOrder()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-check-double"></i>
+                                <span>Valider Ordre (OF)</span>
+                            </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="lg:col-span-7 space-y-4">
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <h2 class="text-base font-bold text-slate-800">Consommation Globale (avec Taux de Perte)</h2>
-                                <p class="text-xs text-slate-500">Éclatement multi-niveaux complet (MP + EMB + CH)</p>
+                                <h2 class="text-base font-bold text-slate-800">Besoins Nets en Composants (MP, EMB, SF, CH)</h2>
+                                <p class="text-xs text-slate-500">Inclut les taux de perte (%) et l'explosion multi-niveaux</p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <span id="mrp-status-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-                                    Production Réalisable
-                                </span>
-                                <button onclick="exportMrpCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-                                    <i class="fa-solid fa-file-excel text-emerald-600"></i> Excel (.xlsx)
+                                <span id="mrp-status-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">En attente</span>
+                                <button onclick="exportMrpCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    <span>Excel</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div id="mrp-kpi-bar" class="grid grid-cols-3 gap-3 mb-5"></div>
+                        <div id="mrp-kpi-bar" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+                        <div id="mrp-sf-summary-card" class="hidden bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 space-y-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-layer-group"></i>
+                                <span>Détail Semi-Finis (SF) Intermédiaires</span>
+                            </h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead>
+                                        <tr class="text-sky-700 border-b border-sky-200">
+                                            <th class="py-1.5">Semi-Fini</th>
+                                            <th class="py-1.5 text-right">Besoin Brut</th>
+                                            <th class="py-1.5 text-right">Stock SF Utilisé</th>
+                                            <th class="py-1.5 text-right">À Fabriquer</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="mrp-sf-table-body" class="divide-y divide-sky-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
 
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                 <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                                        <th class="py-3 px-3">Composant</th>
-                                        <th class="py-3 px-3">Cat.</th>
-                                        <th class="py-3 px-3 text-right">Besoin Total</th>
-                                        <th class="py-3 px-3 text-right">Stock Actuel</th>
-                                        <th class="py-3 px-3 text-right">Solde</th>
-                                        <th class="py-3 px-3 text-center">Statut</th>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
+                                        <th class="py-2.5 px-3">Composant</th>
+                                        <th class="py-2.5 px-3">Cat.</th>
+                                        <th class="py-2.5 px-3 text-right">Besoin Total</th>
+                                        <th class="py-2.5 px-3 text-right">Stock Dispo</th>
+                                        <th class="py-2.5 px-3 text-right">Solde</th>
+                                        <th class="py-2.5 px-3 text-center">Statut</th>
                                     </tr>
                                 </thead>
                                 <tbody id="mrp-results-body" class="divide-y divide-slate-100"></tbody>
@@ -387,270 +381,248 @@
             </div>
         </section>
 
-        <!-- ONGLET 4 : OPTIMISATION -->
+        <!-- ONGLET 4 : OPTIMISATION DES STOCKS -->
         <section id="tab-opt" class="tab-content space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-5 space-y-4">
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                        <h2 class="text-base font-bold text-slate-800 mb-1">Paramètres d'Optimisation</h2>
-                        <p class="text-xs text-slate-500 mb-4">Trouvez la combinaison optimale de Produits Finis réalisable avec vos stocks actuels.</p>
-
-                        <div class="mb-4">
-                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Objectif de l'algorithme</label>
-                            <select id="opt-objective" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2.5 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
-                                <option value="MAX_UNITS">Maximiser le nombre total d'unités produites</option>
-                                <option value="MAX_VALUE">Maximiser la valeur totale générée (DA)</option>
-                                <option value="BALANCED">Production équilibrée (répartition homogène)</option>
-                                <option value="PRIORITY_WEIGHTED">Maximiser selon les poids / priorités</option>
-                            </select>
-                        </div>
-
-                        <div class="mb-4 p-3 bg-slate-50 rounded-lg border border-slate-200/80">
-                            <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                                <input type="checkbox" id="opt-use-sf-stock" checked class="rounded text-indigo-600 focus:ring-indigo-500">
-                                <span>Inclure les stocks existants de Semi-Finis (SF)</span>
-                            </label>
-                        </div>
-
-                        <div class="mb-4">
-                            <div class="flex justify-between items-center mb-2">
-                                <label class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Produits candidats & Contraintes</label>
-                                <span class="text-[11px] text-slate-400">Min / Max / Poids</span>
-                            </div>
-                            <div id="opt-products-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
-                        </div>
-
-                        <button onclick="runOptimization()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-bolt text-amber-300"></i>
-                            <span>Calculer la Meilleure Combinaison</span>
-                        </button>
+                <div class="lg:col-span-5 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h2 class="text-base font-bold text-slate-800">Paramètres d'Optimisation</h2>
+                        <p class="text-xs text-slate-500">Calcule la meilleure combinaison de fabrication selon vos stocks actuels</p>
                     </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Objectif d'optimisation</label>
+                        <select id="opt-objective" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="MAX_UNITS">Maximiser le volume total fabriqué (unités)</option>
+                            <option value="MAX_VALUE">Maximiser la valeur de production (DA)</option>
+                            <option value="PRIORITY_WEIGHTED">Priorité pondérée par produit</option>
+                            <option value="BALANCED">Production équilibrée entre produits</option>
+                        </select>
+                    </div>
+
+                    <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="opt-use-sf-stock" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Inclure le stock disponible des Semi-Finis (SF)</span>
+                    </label>
+
+                    <div id="opt-products-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+
+                    <button type="button" onclick="runOptimization()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Calculer la Meilleure Combinaison</span>
+                    </button>
                 </div>
 
-                <div class="lg:col-span-7 space-y-4">
-                    <div id="opt-results-panel" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                             <div>
                                 <h2 class="text-base font-bold text-slate-800">Combinaison Optimale Recommandée</h2>
-                                <p class="text-xs text-slate-500">Résolution exacte en nombres entiers (Branch & Bound)</p>
+                                <p class="text-xs text-slate-500">Quantités réalisables sans rupture de stock</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="exportOptimalCSV()" id="btn-export-opt" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300/80 transition flex items-center gap-1.5">
-                                    <i class="fa-solid fa-file-excel text-emerald-600"></i>
-                                    <span>Exporter Excel (.xlsx)</span>
+                            <div class="flex flex-wrap gap-2">
+                                <button id="btn-export-opt" onclick="exportOptimalCSV()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    <span>Exporter</span>
                                 </button>
-                                <button onclick="applyOptimalToMrp()" id="btn-apply-mrp" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                                <button id="btn-apply-mrp" onclick="applyOptimalToMrp()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
                                     <i class="fa-solid fa-arrow-right"></i>
-                                    <span>Charger dans MRP / OF</span>
+                                    <span>Envoyer vers MRP / OF</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div id="opt-best-combo-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6"></div>
+                        <div id="opt-best-combo-cards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            <p class="col-span-full text-xs text-slate-400 text-center py-8">Lancez le calcul pour afficher la combinaison optimale.</p>
+                        </div>
 
-                        <div>
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
-                                <i class="fa-solid fa-gauge-high text-amber-500"></i>
-                                <span>Taux d'Utilisation des Stocks & Goulots d'Étranglement</span>
-                            </h3>
-                            <div id="opt-bottlenecks-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+                        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Saturation des Matières & Composants (Goulots)</h3>
+                            <div id="opt-bottlenecks-list" class="space-y-2.5"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- ONGLET 5 : MOUVEMENTS DE STOCK -->
+        <!-- ONGLET 5 : MOUVEMENTS & ORDRES DE FABRICATION -->
         <section id="tab-movements" class="tab-content space-y-6">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                <div class="flex items-center justify-between mb-1">
-                    <h2 class="text-base font-bold text-slate-800">Nouveau Mouvement de Stock</h2>
-                    <button type="button" onclick="clearMovementSelection()" class="text-xs text-slate-500 hover:text-indigo-600 font-medium underline">Tout vider</button>
-                </div>
-                <p class="text-xs text-slate-500 mb-4">Enregistre une entrée, une livraison client, un transfert ou un ajustement sur plusieurs articles à la fois (table <code>stock_movement</code>)</p>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h2 class="text-base font-bold text-slate-800">Enregistrer un Mouvement</h2>
+                        <p class="text-xs text-slate-500">Réception achat, livraison client, transfert ou ajustement</p>
+                    </div>
 
-                <form onsubmit="recordManualMovement(event)" class="space-y-3">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <form onsubmit="recordManualMovement(event)" class="space-y-3.5">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Type de mouvement *</label>
-                            <select id="mov-type" onchange="onMovementTypeChange()" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <select id="mov-type" onchange="onMovementTypeChange()" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="RECEIPT">RECEIPT (Réception / Achat)</option>
-                                <option value="DELIVERY">DELIVERY (Livraison Produits Finis)</option>
-                                <option value="TRANSFER">TRANSFER (Transfert entre dépôts)</option>
-                                <option value="ADJUSTMENT">ADJUSTMENT (Inventaire / Ajustement)</option>
+                                <option value="DELIVERY">DELIVERY (Livraison Produit Fini)</option>
+                                <option value="TRANSFER">TRANSFER (Transfert Magasin)</option>
+                                <option value="ADJUSTMENT">ADJUSTMENT (Ajustement / Inventaire)</option>
                             </select>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Référence Bon / Client / Document</label>
-                            <input type="text" id="mov-ref" placeholder="ex: BL-2026-001" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none">
-                        </div>
-                    </div>
+                            <label id="mov-article-label" class="block text-xs font-semibold text-slate-700 mb-1">Articles concernés (Multi-sélection) *</label>
+                            <div class="relative" id="mov-dropdown-wrapper">
+                                <button type="button" onclick="toggleMovDropdown()" class="w-full justify-between bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition flex items-center gap-2">
+                                    <span id="mov-dropdown-btn-label" class="truncate">Choisir un ou plusieurs articles...</span>
+                                    <span class="flex items-center gap-1.5 shrink-0">
+                                        <span id="mov-selected-badge" class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                                        <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+                                    </span>
+                                </button>
 
-                    <div>
-                        <label id="mov-article-label" class="block text-xs font-semibold text-slate-700 mb-1">Articles concernés (Multi-sélection) *</label>
-                        <div class="relative" id="mov-dropdown-wrapper">
-                            <button type="button" onclick="toggleMovDropdown()" class="w-full bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold px-3 py-2.5 rounded-lg border border-slate-300 transition flex items-center justify-between gap-2">
-                                <span class="flex items-center gap-2">
-                                    <i class="fa-solid fa-list-check text-indigo-600"></i>
-                                    <span id="mov-dropdown-btn-label">Choisir un ou plusieurs articles...</span>
-                                </span>
-                                <span class="flex items-center gap-1.5">
-                                    <span id="mov-selected-badge" class="bg-indigo-600 text-white text-[11px] px-2 py-0.5 rounded-full">0</span>
-                                    <i class="fa-solid fa-chevron-down text-slate-400"></i>
-                                </span>
-                            </button>
-
-                            <div id="mov-dropdown-menu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-2xl border border-slate-200 z-40 p-3 space-y-2">
-                                <div class="flex gap-1.5">
-                                    <div class="relative flex-grow">
-                                        <i class="fa-solid fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                        <input type="text" id="mov-dropdown-search" oninput="renderMovDropdownList()" placeholder="Rechercher référence ou nom..." class="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <div id="mov-dropdown-menu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 z-40 p-3 space-y-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="text" id="mov-dropdown-search" oninput="renderMovDropdownList()" placeholder="Rechercher code ou nom..." class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                                        <select id="mov-dropdown-cat" onchange="renderMovDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
+                                            <option value="ALL">Toutes cat.</option>
+                                            <option value="MP">MP</option>
+                                            <option value="EMB">EMB</option>
+                                            <option value="SF">SF</option>
+                                            <option value="PF">PF</option>
+                                        </select>
                                     </div>
-                                    <select id="mov-dropdown-cat" onchange="renderMovDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
-                                        <option value="ALL">Toutes cat.</option>
-                                        <option value="MP">MP</option>
-                                        <option value="EMB">EMB</option>
-                                        <option value="SF">SF</option>
-                                        <option value="PF">PF</option>
-                                    </select>
+                                    <div id="mov-dropdown-items" class="max-h-52 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
+                                    <div class="flex justify-between pt-1 border-t border-slate-100 text-xs">
+                                        <button type="button" onclick="clearMovementSelection()" class="text-rose-600 hover:underline">Tout effacer</button>
+                                        <button type="button" onclick="toggleMovDropdown()" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-semibold">Valider sélection</button>
+                                    </div>
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
-                                    <span>Cochez les articles du bon :</span>
-                                    <button type="button" onclick="clearMovementSelection()" class="text-rose-600 hover:underline font-medium">Tout décocher</button>
-                                </div>
-                                <div id="mov-dropdown-items" class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
                             </div>
                         </div>
-                    </div>
 
-                    <div id="mov-selected-lines-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
+                        <div id="mov-selected-lines-list" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
 
-                    <div id="mov-warehouses-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Dépôt Source</label>
-                            <input type="text" id="mov-wh-from" placeholder="Dépôt Central" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none">
+                        <div id="mov-warehouses-box" class="hidden grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Magasin Source</label>
+                                <input type="text" id="mov-wh-from" value="Magasin Central" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Magasin Destination</label>
+                                <input type="text" id="mov-wh-to" value="Atelier" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5">
+                            </div>
                         </div>
+
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Dépôt Destination</label>
-                            <input type="text" id="mov-wh-to" placeholder="Atelier 1" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Référence Document (BL / BC / OF)</label>
+                            <input type="text" id="mov-ref" placeholder="ex: BL-2026-014" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
-                    </div>
 
-                    <button type="submit" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-6 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-plus-circle"></i>
-                        <span>Enregistrer le(s) Mouvement(s)</span>
-                    </button>
-                </form>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 w-full space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-800">Journal des Mouvements de Stock</h2>
-                        <p class="text-xs text-slate-500">Modifiez directement la quantité réelle produite/reçue — le stock s'ajuste automatiquement</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-lg cursor-pointer select-none">
-                            <input type="checkbox" id="mov-group-of-toggle" checked onchange="renderMovementsTab()" class="rounded text-indigo-600 focus:ring-indigo-500">
-                            <span>Regrouper les OF (Entrées PF + Sorties MP)</span>
-                        </label>
-                        <button onclick="syncDirectSQLServer()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-rotate"></i>
-                            <span>Sync SQL Server</span>
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Enregistrer le Mouvement</span>
                         </button>
-                    </div>
+                    </form>
                 </div>
 
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    <div class="relative">
-                        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="mov-filter-search" oninput="renderMovementsTab()" placeholder="Filtrer par article, OF, BL..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                <div class="lg:col-span-8 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">Journal des Mouvements & Ordres de Fabrication</h2>
+                            <p class="text-xs text-slate-500">Modification directe des quantités ou annulation avec mise à jour automatique du stock</p>
+                        </div>
+                        <span id="mov-filtered-count" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 ligne</span>
                     </div>
 
-                    <div>
-                        <select id="mov-filter-type" onchange="renderMovementsTab()" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none">
-                            <option value="ALL">Type : Tous les mouvements</option>
-                            <option value="OF_GROUP">Ordres de Fabrication (OF complets)</option>
-                            <option value="PRODUCTION">PRODUCTION (Entrées PF)</option>
-                            <option value="CONSUMPTION">CONSUMPTION (Sorties atelier)</option>
-                            <option value="RECEIPT">RECEIPT (Réceptions / Achats)</option>
-                            <option value="DELIVERY">DELIVERY (Livraisons clients)</option>
-                            <option value="TRANSFER">TRANSFER (Transferts)</option>
-                            <option value="ADJUSTMENT">ADJUSTMENT (Ajustements)</option>
-                        </select>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-xs">
+                        <div class="sm:col-span-4 relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="mov-filter-search" oninput="renderMovementsTab()" placeholder="Article, OF, BL, rôle..." class="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <select id="mov-filter-type" onchange="renderMovementsTab()" class="w-full py-1.5 px-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="ALL">Tous les types</option>
+                                <option value="OF_GROUP">Ordres de Fabrication (OF)</option>
+                                <option value="RECEIPT">RECEIPT (Réception)</option>
+                                <option value="DELIVERY">DELIVERY (Livraison)</option>
+                                <option value="PRODUCTION">PRODUCTION (Entrée PF)</option>
+                                <option value="CONSUMPTION">CONSUMPTION (Sortie)</option>
+                                <option value="TRANSFER">TRANSFER (Transfert)</option>
+                                <option value="ADJUSTMENT">ADJUSTMENT (Ajustement)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <select id="mov-sort-by" onchange="renderMovementsTab()" class="w-full py-1.5 px-2.5 bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="DATE_DESC">Date (plus récent)</option>
+                                <option value="DATE_ASC">Date (plus ancien)</option>
+                                <option value="REF_ASC">Référence (A → Z)</option>
+                                <option value="ARTICLE_ASC">Article (A → Z)</option>
+                                <option value="QTY_DESC">Quantité (décroissant)</option>
+                                <option value="QTY_ASC">Quantité (croissant)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-1 flex justify-end">
+                            <button type="button" onclick="resetMovementFilters()" class="p-1.5 text-slate-500 hover:text-indigo-600 bg-white border border-slate-300 rounded-lg" title="Réinitialiser les filtres">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div>
-                        <select id="mov-sort-by" onchange="renderMovementsTab()" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 outline-none">
-                            <option value="DATE_DESC">Tri : Date (Plus récent &rarr; Ancien)</option>
-                            <option value="DATE_ASC">Tri : Date (Plus ancien &rarr; Récent)</option>
-                            <option value="REF_ASC">Tri : Référence OF / Bon (A &rarr; Z)</option>
-                            <option value="ARTICLE_ASC">Tri : Article (A &rarr; Z)</option>
-                            <option value="QTY_DESC">Tri : Quantité (Plus grande &rarr; Petite)</option>
-                            <option value="QTY_ASC">Tri : Quantité (Plus petite &rarr; Grande)</option>
-                        </select>
+                    <div class="flex items-center justify-between text-xs text-slate-600">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="mov-group-of-toggle" checked onchange="renderMovementsTab()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span>Regrouper les lignes d'un même Ordre de Fabrication (OF)</span>
+                        </label>
                     </div>
 
-                    <div class="flex items-center justify-between gap-2">
-                        <span id="mov-filtered-count" class="text-[11px] font-semibold text-slate-500">0 ligne(s)</span>
-                        <button type="button" onclick="resetMovementFilters()" class="text-xs text-indigo-600 hover:underline font-medium">Réinitialiser filtres</button>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase text-slate-500">
+                                    <th class="py-2.5 px-3">Date</th>
+                                    <th class="py-2.5 px-3">Type</th>
+                                    <th class="py-2.5 px-3">Article</th>
+                                    <th class="py-2.5 px-3 text-right">Quantité</th>
+                                    <th class="py-2.5 px-3">Référence / Flux</th>
+                                    <th class="py-2.5 px-3">Rôle</th>
+                                    <th class="py-2.5 px-3 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="movements-table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
                     </div>
-                </div>
-
-                <div class="overflow-x-auto max-h-[34rem]">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead class="bg-slate-50 border-b border-slate-200 font-semibold text-slate-500 uppercase sticky top-0 z-10">
-                            <tr>
-                                <th class="py-2.5 px-3">Date</th>
-                                <th class="py-2.5 px-3">Type</th>
-                                <th class="py-2.5 px-3">Article</th>
-                                <th class="py-2.5 px-3 text-right">Quantité</th>
-                                <th class="py-2.5 px-3">Réf / Dépôts</th>
-                                <th class="py-2.5 px-3">Rôle</th>
-                                <th class="py-2.5 px-3 text-center">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="movements-table-body" class="divide-y divide-slate-100"></tbody>
-                    </table>
                 </div>
             </div>
         </section>
-
     </main>
 
-    <!-- MODALE : AJOUT / MODIFICATION D'ARTICLE -->
-    <div id="item-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                <h3 id="item-modal-title" class="font-bold text-slate-800">Ajouter un Article</h3>
-                <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600 p-1">
+    <!-- Modale Création / Édition Article -->
+    <div id="item-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="item-modal-title" class="text-base font-bold text-slate-800">Ajouter un Article</h3>
+                <button type="button" onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <form id="item-form" onsubmit="saveItem(event)" class="p-6 space-y-4">
+            <form onsubmit="saveItem(event)" class="space-y-3.5 text-sm">
                 <input type="hidden" id="item-edit-original-code">
-                
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Référence / Code *</label>
-                        <input type="text" id="item-code" required placeholder="ex: PVC-001, P1..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 uppercase focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Référence *</label>
+                        <input type="text" id="item-code" required placeholder="ex: MP-010" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Catégorie *</label>
-                        <select id="item-category" onchange="toggleItemFamilyField()" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <select id="item-category" onchange="toggleItemFamilyField()" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="MP">Matière Première (MP)</option>
                             <option value="EMB">Emballage (EMB)</option>
                             <option value="SF">Semi-Fini (SF)</option>
                             <option value="PF">Produit Fini (PF)</option>
-                            <option value="CH">Charge / Frais (CH)</option>
+                            <option value="CH">Charge (CH)</option>
                         </select>
                     </div>
                 </div>
 
                 <div id="item-family-group" class="hidden">
-                    <label class="block text-xs font-semibold text-indigo-700 mb-1">Famille de Produit Fini *</label>
-                    <select id="item-family" class="w-full text-sm border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/50 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Famille Produit Fini</label>
+                    <select id="item-family" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                         <option value="Ballon enfant">Ballon enfant</option>
                         <option value="Slime">Slime</option>
                         <option value="Ballon foot">Ballon foot</option>
@@ -659,114 +631,98 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Désignation *</label>
-                    <input type="text" id="item-name" required placeholder="ex: PVC Poudre, Ballon Pro T5..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="item-name" required placeholder="Nom complet de l'article" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Stock Actuel *</label>
-                        <input type="number" id="item-stock" step="any" min="0" required value="0" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Stock</label>
+                        <input type="number" step="any" min="0" id="item-stock" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Unité *</label>
-                        <input type="text" id="item-unit" list="unit-suggestions" required value="KG" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
-                        <datalist id="unit-suggestions">
-                            <option value="KG">
-                            <option value="g">
-                            <option value="PCS">
-                            <option value="Unité">
-                            <option value="M2">
-                            <option value="L">
-                        </datalist>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Unité</label>
+                        <input type="text" id="item-unit" value="KG" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">PMP / Prix (DA)</label>
-                        <input type="number" id="item-price" step="any" min="0" value="0" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="number" step="any" min="0" id="item-price" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                    <button type="button" onclick="closeItemModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Annuler</button>
-                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition">Enregistrer</button>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeItemModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Annuler</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">Enregistrer</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODALE DE CONFIRMATION PERSONNALISÉE -->
-    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
-            <div class="flex items-center gap-3 text-amber-600 mb-3">
-                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
-                <h3 id="confirm-title" class="font-bold text-slate-800 text-base">Confirmation</h3>
-            </div>
-            <p id="confirm-message" class="text-sm text-slate-600 mb-5">Êtes-vous sûr de vouloir effectuer cette action ?</p>
-            <div class="flex justify-end gap-2">
-                <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Annuler</button>
-                <button id="confirm-yes-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition">Confirmer</button>
+    <!-- Modale de Confirmation -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
+            <h3 id="confirm-title" class="text-base font-bold text-slate-800">Confirmation</h3>
+            <p id="confirm-message" class="text-xs sm:text-sm text-slate-600"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Annuler</button>
+                <button type="button" id="confirm-yes-btn" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirmer</button>
             </div>
         </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'optiprod_mrp_data_v1';
         const SQL_BRIDGE_URL = 'http://localhost:3000';
+        const STORAGE_KEY = 'optiprod_mrp_v1';
         const PRODUCT_FAMILIES = ['Ballon enfant', 'Slime', 'Ballon foot'];
 
         const DEFAULT_DATA = {
             activeRole: 'ADMIN',
             items: [
-                { code: 'M1', name: 'Matière Première Base M1', category: 'MP', stock: 1200, unit: 'g', price: 15.00 },
-                { code: 'M2', name: 'Additif Actif M2', category: 'MP', stock: 450, unit: 'g', price: 45.00 },
-                { code: 'M3', name: 'Composant Concentré M3', category: 'MP', stock: 950, unit: 'g', price: 30.00 },
-                { code: 'M4', name: 'Arôme / Stabilisant M4', category: 'MP', stock: 600, unit: 'g', price: 25.00 },
-                { code: 'E1', name: 'Emballage Standard E1', category: 'EMB', stock: 1500, unit: 'Unité', price: 50.00 },
-                { code: 'E2', name: 'Emballage Premium E2', category: 'EMB', stock: 800, unit: 'Unité', price: 120.00 },
-                { code: 'SF1', name: 'Mélange Intermédiaire SF1', category: 'SF', stock: 100, unit: 'Unité', price: 250.00 },
-                { code: 'SF2', name: 'Base Pré-formulée SF2', category: 'SF', stock: 50, unit: 'Unité', price: 310.00 },
-                { code: 'C-F', name: 'Charge Fixe Production', category: 'CH', stock: 999999, unit: 'Unité', price: 10.00 },
-                { code: 'P1', name: 'Ballon Enfant Classique P1', category: 'PF', family: 'Ballon enfant', stock: 40, unit: 'Unité', price: 1200.00 },
-                { code: 'P2', name: 'Ballon Foot Pro P2', category: 'PF', family: 'Ballon foot', stock: 25, unit: 'Unité', price: 1650.00 },
-                { code: 'P3', name: 'Slime Cristalle Pot P3', category: 'PF', family: 'Slime', stock: 60, unit: 'Unité', price: 950.00 }
+                { code: 'M1', name: 'Matière Première Base M1', category: 'MP', family: '', stock: 1200, unit: 'g', price: 15 },
+                { code: 'M2', name: 'Additif Actif M2', category: 'MP', family: '', stock: 450, unit: 'g', price: 45 },
+                { code: 'M3', name: 'Composant Concentré M3', category: 'MP', family: '', stock: 950, unit: 'g', price: 30 },
+                { code: 'M4', name: 'Arôme / Stabilisant M4', category: 'MP', family: '', stock: 600, unit: 'g', price: 25 },
+                { code: 'E1', name: 'Emballage Standard E1', category: 'EMB', family: '', stock: 1500, unit: 'Unité', price: 50 },
+                { code: 'E2', name: 'Emballage Premium E2', category: 'EMB', family: '', stock: 800, unit: 'Unité', price: 120 },
+                { code: 'SF1', name: 'Mélange Intermédiaire SF1', category: 'SF', family: '', stock: 100, unit: 'Unité', price: 250 },
+                { code: 'SF2', name: 'Base Pré-formulée SF2', category: 'SF', family: '', stock: 50, unit: 'Unité', price: 310 },
+                { code: 'C-F', name: 'Charge Fixe Production', category: 'CH', family: '', stock: 0, unit: 'Unité', price: 10 },
+                { code: 'P1', name: 'Produit Fini P1 (Formule Classique)', category: 'PF', family: 'Ballon enfant', stock: 40, unit: 'Unité', price: 1200 },
+                { code: 'P2', name: 'Produit Fini P2 (Formule Intense)', category: 'PF', family: 'Ballon enfant', stock: 25, unit: 'Unité', price: 1650 },
+                { code: 'P3', name: 'Produit Fini P3 (Formule Éco)', category: 'PF', family: 'Ballon enfant', stock: 60, unit: 'Unité', price: 950 }
             ],
             boms: {
-                'SF1': [
-                    { itemCode: 'M1', qty: 0.3, scrapRate: 0 },
-                    { itemCode: 'M4', qty: 0.2, scrapRate: 0 }
+                SF1: [
+                    { itemCode: 'M1', qty: 10, scrapRate: 2 },
+                    { itemCode: 'M2', qty: 4, scrapRate: 0 }
                 ],
-                'SF2': [
-                    { itemCode: 'M2', qty: 0.25, scrapRate: 0 },
-                    { itemCode: 'M3', qty: 0.4, scrapRate: 0 }
+                SF2: [
+                    { itemCode: 'M3', qty: 8, scrapRate: 1 },
+                    { itemCode: 'M4', qty: 5, scrapRate: 0 }
                 ],
-                'P1': [
-                    { itemCode: 'M1', qty: 0.5, scrapRate: 0 },
-                    { itemCode: 'M2', qty: 0.2, scrapRate: 0 },
-                    { itemCode: 'M3', qty: 0.69, scrapRate: 0 },
-                    { itemCode: 'E1', qty: 1, scrapRate: 0 },
-                    { itemCode: 'SF1', qty: 1, scrapRate: 0 }
+                P1: [
+                    { itemCode: 'SF1', qty: 1, scrapRate: 0 },
+                    { itemCode: 'M3', qty: 5, scrapRate: 2 },
+                    { itemCode: 'E1', qty: 1, scrapRate: 1 }
                 ],
-                'P2': [
-                    { itemCode: 'M1', qty: 0.8, scrapRate: 2 },
-                    { itemCode: 'M3', qty: 0.5, scrapRate: 0 },
+                P2: [
+                    { itemCode: 'SF1', qty: 1, scrapRate: 0 },
                     { itemCode: 'SF2', qty: 1, scrapRate: 0 },
-                    { itemCode: 'E2', qty: 1, scrapRate: 0 }
+                    { itemCode: 'E2', qty: 1, scrapRate: 2 }
                 ],
-                'P3': [
-                    { itemCode: 'M1', qty: 0.4, scrapRate: 0 },
-                    { itemCode: 'M4', qty: 0.5, scrapRate: 0 },
+                P3: [
+                    { itemCode: 'M1', qty: 8, scrapRate: 3 },
+                    { itemCode: 'M4', qty: 3, scrapRate: 0 },
                     { itemCode: 'E1', qty: 1, scrapRate: 0 }
                 ]
             },
             bomVersions: {
-                'P1': 'V1.0',
-                'P2': 'V1.0',
-                'P3': 'V1.0',
-                'SF1': 'V1.0',
-                'SF2': 'V1.0'
+                SF1: 'V1.0',
+                SF2: 'V1.0',
+                P1: 'V1.0',
+                P2: 'V1.0',
+                P3: 'V1.0'
             },
-            mrpPlan: {
-                'P1': 500
-            },
+            mrpPlan: { P1: 10 },
             movements: [],
             productionOrders: []
         };
@@ -787,6 +743,39 @@
             collapsedOfGroups: {},
             lastOptimalCombo: null
         };
+
+        let deferredPwaPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+            const installBtn = document.getElementById('btn-install-pwa');
+            if (installBtn) installBtn.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredPwaPrompt = null;
+            const installBtn = document.getElementById('btn-install-pwa');
+            if (installBtn) installBtn.classList.add('hidden');
+            showToast('OptiProd MRP a bien été installée comme application !', 'success');
+        });
+
+        async function installOptiProdApp() {
+            if (deferredPwaPrompt) {
+                deferredPwaPrompt.prompt();
+                const choice = await deferredPwaPrompt.userChoice;
+                deferredPwaPrompt = null;
+                if (choice?.outcome === 'accepted') {
+                    document.getElementById('btn-install-pwa')?.classList.add('hidden');
+                }
+                return;
+            }
+            if (window.location.origin !== SQL_BRIDGE_URL) {
+                showToast('Ouvrez http://localhost:3000 dans Edge/Chrome puis cliquez sur « ... → Applications → Installer cette page en tant qu\'application ».', 'info');
+            } else {
+                showToast('Cliquez sur les « ... » en haut à droite d\'Edge/Chrome → Applications → Installer OptiProd MRP.', 'info');
+            }
+        }
 
         const ROLE_PERMISSIONS = {
             ADMIN: ['ITEMS', 'BOM', 'MRP', 'OPT', 'RECEIPT', 'DELIVERY', 'TRANSFER', 'ADJUSTMENT'],
