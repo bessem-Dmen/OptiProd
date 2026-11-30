@@ -4,13 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OptiProd MRP - Gestion Industrielle, BOM & SQL Server</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- SheetJS (XLSX) pour export/import Excel natif .xlsx -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-    <!-- Font Awesome pour les icônes industrielles -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
@@ -64,7 +60,6 @@
 
                 <!-- Sélecteur de Rôle & Actions globales -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <!-- Rôle actif -->
                     <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
                         <i class="fa-solid fa-user-shield text-amber-400 mr-1.5"></i>
                         <span class="text-slate-400 mr-1 hidden sm:inline">Rôle :</span>
@@ -78,27 +73,23 @@
                         </select>
                     </div>
 
-                    <!-- Synchronisation Directe SQL Server -->
                     <button id="btn-sync-sqlserver" onclick="syncDirectSQLServer()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Envoyer directement vers TAHWEEL-DZ-2\SQLEXPRESS (via passerelle localhost:3000)">
                         <i class="fa-solid fa-rotate"></i>
                         <span class="hidden md:inline">Sync SQL Server</span>
                         <span class="md:hidden">Sync</span>
                     </button>
 
-                    <!-- Export SQL Server (SSMS) -->
                     <button onclick="exportSQLServer()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Générer le script T-SQL compatible avec SQL Server / SSMS">
                         <i class="fa-solid fa-database"></i>
                         <span class="hidden md:inline">Script (.sql)</span>
                         <span class="md:hidden">SQL</span>
                     </button>
 
-                    <!-- Sauvegarde JSON -->
-                    <button onclick="exportBackupJSON()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Sauvegarder toute la base locale en JSON">
+                    <button onclick="exportBackupJSON()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Sauvegarder toute la base en JSON">
                         <i class="fa-solid fa-download"></i>
                         <span class="hidden lg:inline">JSON</span>
                     </button>
 
-                    <!-- Import JSON -->
                     <button onclick="triggerImportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Restaurer une sauvegarde JSON">
                         <i class="fa-solid fa-upload text-sky-400"></i>
                     </button>
@@ -144,14 +135,10 @@
     <!-- Contenu Principal -->
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-        <!-- ===================================================================== -->
-        <!-- ONGLET 1 : ARTICLES & STOCKS                                          -->
-        <!-- ===================================================================== -->
+        <!-- ONGLET 1 : ARTICLES & STOCKS -->
         <section id="tab-items" class="tab-content active space-y-6">
-            <!-- Cartes KPI -->
             <div class="grid grid-cols-2 lg:grid-cols-5 gap-3" id="kpi-cards"></div>
 
-            <!-- Barre d'outils & Filtres -->
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-4">
                 <div class="flex flex-wrap items-center gap-1.5">
                     <button onclick="filterItems('ALL')" class="filter-cat-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition" data-cat="ALL">Tous</button>
@@ -189,7 +176,6 @@
                 </div>
             </div>
 
-            <!-- Tableau des Articles -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
@@ -211,9 +197,7 @@
             </div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- ONGLET 2 : NOMENCLATURES (BOM MULTI-NIVEAUX + SCRAP RATE)             -->
-        <!-- ===================================================================== -->
+        <!-- ONGLET 2 : NOMENCLATURES (BOM) -->
         <section id="tab-bom" class="tab-content space-y-5">
             <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-start gap-3">
@@ -236,11 +220,9 @@
                 </div>
             </div>
 
-            <!-- Barre compacte de sélection multi-articles avec liste déroulante -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2 flex-grow">
-                        <!-- Menu déroulant multi-sélection -->
                         <div class="relative" id="bom-dropdown-wrapper">
                             <button type="button" onclick="toggleBomDropdown()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2">
                                 <i class="fa-solid fa-list-check text-indigo-400"></i>
@@ -271,7 +253,6 @@
                             </div>
                         </div>
 
-                        <!-- Ajout rapide d'un article à l'espace de travail -->
                         <div class="flex items-center gap-1.5 flex-grow sm:flex-grow-0">
                             <select id="bom-quick-select" onchange="quickAddBomSelection(this.value); this.value='';" class="text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 hover:bg-white focus:ring-2 focus:ring-indigo-500 outline-none max-w-xs sm:max-w-sm">
                                 <option value="">+ Ajouter rapidement un article...</option>
@@ -285,20 +266,15 @@
                     </div>
                 </div>
 
-                <!-- Pastilles des articles sélectionnés -->
                 <div id="bom-selected-chips" class="flex flex-wrap items-center gap-2 pt-1"></div>
             </div>
 
-            <!-- Zone d'édition des recettes sélectionnées -->
             <div id="bom-editor-container" class="space-y-6"></div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- ONGLET 3 : CALCUL DES BESOINS (PRODUCTION -> BESOINS MRP + OF)        -->
-        <!-- ===================================================================== -->
+        <!-- ONGLET 3 : MRP -->
         <section id="tab-mrp" class="tab-content space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Saisie du Plan de Production -->
                 <div class="lg:col-span-5 space-y-4">
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                         <div class="flex items-center justify-between mb-3">
@@ -309,7 +285,6 @@
                             <button onclick="clearMrpInputs()" class="text-xs text-slate-500 hover:text-indigo-600 font-medium underline">Tout vider</button>
                         </div>
 
-                        <!-- Liste déroulante multi-sélection pour ajouter des PF au plan -->
                         <div class="mb-4 p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
                             <div class="flex flex-wrap items-center gap-2">
                                 <div class="relative flex-grow" id="mrp-dropdown-wrapper">
@@ -352,7 +327,6 @@
                         </div>
                     </div>
 
-                    <!-- Résumé Semi-Finis intermédiaires -->
                     <div id="mrp-sf-summary-card" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hidden">
                         <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
                             <i class="fa-solid fa-layer-group text-sky-500"></i>
@@ -374,7 +348,6 @@
                     </div>
                 </div>
 
-                <!-- Résultats des Besoins Globaux -->
                 <div class="lg:col-span-7 space-y-4">
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -414,9 +387,7 @@
             </div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- ONGLET 4 : OPTIMISATION (STOCKS -> MEILLEURE COMBINAISON)             -->
-        <!-- ===================================================================== -->
+        <!-- ONGLET 4 : OPTIMISATION -->
         <section id="tab-opt" class="tab-content space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 space-y-4">
@@ -489,11 +460,8 @@
             </div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- ONGLET 5 : MOUVEMENTS DE STOCK & ORDRES DE FABRICATION (SQL SYNC)     -->
-        <!-- ===================================================================== -->
+        <!-- ONGLET 5 : MOUVEMENTS DE STOCK -->
         <section id="tab-movements" class="tab-content space-y-6">
-            <!-- Saisie d'un mouvement multi-articles (Réception, Livraison, Transfert, Ajustement) -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
                 <div class="flex items-center justify-between mb-1">
                     <h2 class="text-base font-bold text-slate-800">Nouveau Mouvement de Stock</h2>
@@ -519,7 +487,6 @@
                         </div>
                     </div>
 
-                    <!-- Liste déroulante multi-sélection d'articles -->
                     <div>
                         <label id="mov-article-label" class="block text-xs font-semibold text-slate-700 mb-1">Articles concernés (Multi-sélection) *</label>
                         <div class="relative" id="mov-dropdown-wrapper">
@@ -557,7 +524,6 @@
                         </div>
                     </div>
 
-                    <!-- Lignes des articles sélectionnés avec Quantité et Coût unitaire -->
                     <div id="mov-selected-lines-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
 
                     <div id="mov-warehouses-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
@@ -578,12 +544,11 @@
                 </form>
             </div>
 
-            <!-- Historique des Mouvements & Ordres de Fabrication (Pleine largeur en bas) -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 w-full space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-base font-bold text-slate-800">Journal des Mouvements de Stock</h2>
-                        <p class="text-xs text-slate-500">Modifiez directement la quantité réelle produite/reçue (ex: 510 au lieu de 500) — le stock s'ajuste automatiquement</p>
+                        <p class="text-xs text-slate-500">Modifiez directement la quantité réelle produite/reçue — le stock s'ajuste automatiquement</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-lg cursor-pointer select-none">
@@ -597,7 +562,6 @@
                     </div>
                 </div>
 
-                <!-- Barre de Filtres et Tri du Journal -->
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <div class="relative">
                         <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -655,9 +619,7 @@
 
     </main>
 
-    <!-- ===================================================================== -->
-    <!-- MODALE : AJOUT / MODIFICATION D'ARTICLE                               -->
-    <!-- ===================================================================== -->
+    <!-- MODALE : AJOUT / MODIFICATION D'ARTICLE -->
     <div id="item-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
@@ -731,9 +693,7 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODALE DE CONFIRMATION PERSONNALISÉE                                  -->
-    <!-- ===================================================================== -->
+    <!-- MODALE DE CONFIRMATION PERSONNALISÉE -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
             <div class="flex items-center gap-3 text-amber-600 mb-3">
@@ -748,9 +708,6 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- SCRIPT LOGIQUE MÉTIER, MRP, OPTIMISATION & SYNCHRO SQL SERVER         -->
-    <!-- ===================================================================== -->
     <script>
         const STORAGE_KEY = 'optiprod_mrp_data_v1';
         const SQL_BRIDGE_URL = 'http://localhost:3000';
@@ -840,9 +797,6 @@
             TRANSFERT: ['TRANSFER', 'RECEIPT', 'DELIVERY']
         };
 
-        // =========================================================================
-        // 1. UTILITAIRES, FORMATAGE & PERSISTANCE LOCALSTORAGE
-        // =========================================================================
         function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -927,7 +881,7 @@
             };
         }
 
-        function loadState() {
+        function loadStateFromStorage() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
                 if (saved) {
@@ -941,7 +895,33 @@
             Object.assign(appState, sanitizeState(DEFAULT_DATA));
         }
 
-        function saveState() {
+        async function loadStateFromSQLServer() {
+            try {
+                const res = await fetch(`${SQL_BRIDGE_URL}/api/load`);
+                if (!res.ok) return false;
+                const data = await res.json();
+                if (!data.ok || !Array.isArray(data.items) || data.items.length === 0) {
+                    return false;
+                }
+
+                const clean = sanitizeState({
+                    activeRole: appState.activeRole,
+                    items: data.items,
+                    boms: data.boms,
+                    bomVersions: data.bomVersions,
+                    movements: data.movements,
+                    mrpPlan: appState.mrpPlan,
+                    productionOrders: appState.productionOrders
+                });
+                Object.assign(appState, clean);
+                saveStateToStorageOnly();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function saveStateToStorageOnly() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
                     activeRole: appState.activeRole,
@@ -957,6 +937,13 @@
             }
         }
 
+        function saveState(autoSyncSql = true) {
+            saveStateToStorageOnly();
+            if (autoSyncSql) {
+                syncDirectSQLServer(true);
+            }
+        }
+
         function hasPermission(perm) {
             const allowed = ROLE_PERMISSIONS[appState.activeRole] || ROLE_PERMISSIONS.ADMIN;
             return allowed.includes(perm);
@@ -964,7 +951,7 @@
 
         function changeActiveRole(role) {
             appState.activeRole = ROLE_PERMISSIONS[role] ? role : 'ADMIN';
-            saveState();
+            saveStateToStorageOnly();
             showToast(`Rôle actif : ${appState.activeRole}`, 'info');
         }
 
@@ -1041,19 +1028,16 @@
                 () => {
                     localStorage.removeItem(STORAGE_KEY);
                     Object.assign(appState, sanitizeState(DEFAULT_DATA));
-                    saveState();
+                    saveState(true);
                     renderAll();
                     showToast('Données d\'exemple restaurées.', 'info');
                 }
             );
         }
 
-        // =========================================================================
-        // 2. SYNCHRONISATION DIRECTE AVEC LA PASSERELLE SQL SERVER (LOCALHOST:3000)
-        // =========================================================================
-        async function syncDirectSQLServer() {
+        async function syncDirectSQLServer(silent = false) {
             const btn = document.getElementById('btn-sync-sqlserver');
-            if (btn) {
+            if (btn && !silent) {
                 btn.disabled = true;
                 btn.classList.add('opacity-75');
             }
@@ -1070,14 +1054,18 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.ok) {
-                    showToast(`Synchronisé avec SQL Server (${data.syncedArticles} articles, ${data.syncedMovements} mouvements).`, 'success');
-                } else {
+                    if (!silent) {
+                        showToast(`Synchronisé avec SQL Server (${data.syncedArticles} articles, ${data.syncedMovements} mouvements).`, 'success');
+                    }
+                } else if (!silent) {
                     showToast(`Erreur SQL Server : ${data.error || 'Échec de synchronisation'}`, 'error');
                 }
             } catch (err) {
-                showToast('Passerelle locale (localhost:3000) non démarrée. Lancez "npm start" ou utilisez "Script (.sql)".', 'warning');
+                if (!silent) {
+                    showToast('Passerelle locale (localhost:3000) non démarrée. Lancez demarrer_passerelle.bat.', 'warning');
+                }
             } finally {
-                if (btn) {
+                if (btn && !silent) {
                     btn.disabled = false;
                     btn.classList.remove('opacity-75');
                 }
@@ -1352,7 +1340,7 @@
                 return;
             }
             item.stock = val;
-            saveState();
+            saveState(true);
             renderKpis();
             renderItemsTable();
         }
@@ -1519,7 +1507,7 @@
                 showToast(`Article ${newCode} créé.`, 'success');
             }
 
-            saveState();
+            saveState(true);
             closeItemModal();
             renderAll();
         }
@@ -1537,16 +1525,13 @@
                     });
                     appState.selectedBomProducts = appState.selectedBomProducts.filter(c => c !== code);
                     appState.mrpSelectedProducts = appState.mrpSelectedProducts.filter(c => c !== code);
-                    saveState();
+                    saveState(true);
                     renderAll();
                     showToast(`Article ${code} supprimé.`, 'info');
                 }
             );
         }
 
-        // =========================================================================
-        // 4. ONGLET 2 : NOMENCLATURES (BOM MULTI-NIVEAUX & MULTI-SÉLECTION)
-        // =========================================================================
         function toggleBomDropdown() {
             const menu = document.getElementById('bom-dropdown-menu');
             if (!menu) return;
@@ -1828,7 +1813,7 @@
             }
 
             qtyInp.value = '';
-            saveState();
+            saveState(true);
             renderAll();
             showToast(`Composant ${compCode} ajouté à ${parentCode}.`, 'success');
         }
@@ -1838,7 +1823,7 @@
             if (!lines || !lines[idx]) return;
             const val = Math.max(0, parseFrenchNumber(rawVal) || 0);
             lines[idx][field] = val;
-            saveState();
+            saveState(true);
             renderBomTab();
             calculateMRP();
         }
@@ -1846,14 +1831,11 @@
         function removeBomLine(parentCode, idx) {
             if (!appState.boms[parentCode]) return;
             appState.boms[parentCode].splice(idx, 1);
-            saveState();
+            saveState(true);
             renderAll();
             showToast('Composant retiré de la nomenclature.', 'info');
         }
 
-        // =========================================================================
-        // 5. ONGLET 3 : MOTEUR MRP MULTI-NIVEAUX & ORDRES DE FABRICATION
-        // =========================================================================
         function explodeRequirements(planMap, useSfStock = true) {
             const leafNeeds = {};
             const sfSummary = {};
@@ -1936,21 +1918,21 @@
                 appState.mrpSelectedProducts.push(code);
                 if (!appState.mrpPlan[code]) appState.mrpPlan[code] = 100;
             }
-            saveState();
+            saveStateToStorageOnly();
             renderMrpTab();
         }
 
         function updateMrpQty(code, rawVal) {
             const val = Math.max(0, parseFrenchNumber(rawVal) || 0);
             appState.mrpPlan[code] = val;
-            saveState();
+            saveStateToStorageOnly();
             calculateMRP();
         }
 
         function clearMrpInputs() {
             appState.mrpSelectedProducts = [];
             appState.mrpPlan = {};
-            saveState();
+            saveStateToStorageOnly();
             renderMrpTab();
         }
 
@@ -2225,14 +2207,11 @@
             });
 
             appState.productionOrders.push({ id: ofRef, date: nowIso, plan: activePlan });
-            saveState();
+            saveState(true);
             renderAll();
-            showToast(`Ordre de Fabrication ${ofRef} validé ! Stocks mis à jour.`, 'success');
+            showToast(`Ordre de Fabrication ${ofRef} validé et enregistré sur SQL Server.`, 'success');
         }
 
-        // =========================================================================
-        // 6. ONGLET 4 : OPTIMISATION (STOCKS -> MEILLEURE COMBINAISON)
-        // =========================================================================
         function renderOptTab() {
             const listEl = document.getElementById('opt-products-list');
             if (!listEl) return;
@@ -2434,14 +2413,11 @@
                     appState.mrpSelectedProducts.push(code);
                 }
             });
-            saveState();
+            saveStateToStorageOnly();
             switchTab('tab-mrp');
             showToast('Combinaison chargée dans le plan MRP / OF.', 'success');
         }
 
-        // =========================================================================
-        // 7. JOURNAL DES MOUVEMENTS DE STOCK (ONGLET 5 - MULTI-ARTICLES & ÉDITION)
-        // =========================================================================
         function onMovementTypeChange() {
             const type = document.getElementById('mov-type')?.value;
             const box = document.getElementById('mov-warehouses-box');
@@ -2661,7 +2637,7 @@
             }
 
             mov.quantity = newSigned;
-            saveState();
+            saveState(true);
             renderAll();
             showToast(`Ligne modifiée (${mov.articleCode} : ${newSigned > 0 ? '+' : ''}${formatNumber(newSigned, 2)}). Stock mis à jour.`, "success");
         }
@@ -2678,7 +2654,7 @@
                         item.stock = Math.max(0, Number((item.stock - (Number(mov.quantity) || 0)).toFixed(6)));
                     }
                     appState.movements.splice(idx, 1);
-                    saveState();
+                    saveState(true);
                     renderAll();
                     showToast("Mouvement annulé et stock rétabli.", "info");
                 }
@@ -2770,15 +2746,12 @@
             });
 
             appState.movSelectedLines = {};
-            saveState();
+            saveState(true);
             renderAll();
             document.getElementById('mov-ref').value = '';
             showToast(`${validatedLines.length} mouvement(s) ${type} enregistré(s) sous la réf. ${batchRef}.`, "success");
         }
 
-        // =========================================================================
-        // 8. EXPORT T-SQL POUR SQL SERVER / SSMS (TAHWEEL-DZ-2\SQLEXPRESS)
-        // =========================================================================
         function sqlEscape(str) {
             return String(str ?? '').replace(/'/g, "''");
         }
@@ -2803,69 +2776,10 @@
             lines.push(`USE OptiProd_STK;`);
             lines.push(`GO`);
             lines.push(``);
-            lines.push(`IF OBJECT_ID(N'dbo.article', N'U') IS NULL`);
-            lines.push(`BEGIN`);
-            lines.push(`    CREATE TABLE dbo.article (`);
-            lines.push(`        id BIGINT IDENTITY(1,1) PRIMARY KEY,`);
-            lines.push(`        reference NVARCHAR(100) NOT NULL UNIQUE,`);
-            lines.push(`        designation NVARCHAR(255) NOT NULL,`);
-            lines.push(`        category NVARCHAR(20) NOT NULL CHECK (category IN ('MP', 'EMB', 'SF', 'PF', 'CH')),`);
-            lines.push(`        unit NVARCHAR(20) NOT NULL,`);
-            lines.push(`        stock_quantity DECIMAL(18,6) NOT NULL DEFAULT 0,`);
-            lines.push(`        pmp_da DECIMAL(18,6) NOT NULL DEFAULT 0,`);
-            lines.push(`        active BIT NOT NULL DEFAULT 1,`);
-            lines.push(`        created_at DATETIME2 NOT NULL DEFAULT GETDATE(),`);
-            lines.push(`        updated_at DATETIME2 NOT NULL DEFAULT GETDATE()`);
-            lines.push(`    );`);
-            lines.push(`END;`);
-            lines.push(``);
-            lines.push(`IF OBJECT_ID(N'dbo.bom_version', N'U') IS NULL`);
-            lines.push(`BEGIN`);
-            lines.push(`    CREATE TABLE dbo.bom_version (`);
-            lines.push(`        id BIGINT IDENTITY(1,1) PRIMARY KEY,`);
-            lines.push(`        finished_article_id BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.article(id),`);
-            lines.push(`        version NVARCHAR(50) NOT NULL,`);
-            lines.push(`        effective_from DATE NULL,`);
-            lines.push(`        active BIT NOT NULL DEFAULT 1,`);
-            lines.push(`        CONSTRAINT UQ_bom_version UNIQUE (finished_article_id, version)`);
-            lines.push(`    );`);
-            lines.push(`END;`);
-            lines.push(``);
-            lines.push(`IF OBJECT_ID(N'dbo.bom_line', N'U') IS NULL`);
-            lines.push(`BEGIN`);
-            lines.push(`    CREATE TABLE dbo.bom_line (`);
-            lines.push(`        id BIGINT IDENTITY(1,1) PRIMARY KEY,`);
-            lines.push(`        bom_version_id BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.bom_version(id) ON DELETE CASCADE,`);
-            lines.push(`        component_article_id BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.article(id),`);
-            lines.push(`        quantity DECIMAL(18,6) NOT NULL CHECK (quantity >= 0),`);
-            lines.push(`        scrap_rate DECIMAL(9,6) NOT NULL DEFAULT 0 CHECK (scrap_rate >= 0),`);
-            lines.push(`        CONSTRAINT UQ_bom_line UNIQUE (bom_version_id, component_article_id)`);
-            lines.push(`    );`);
-            lines.push(`END;`);
-            lines.push(``);
-            lines.push(`IF OBJECT_ID(N'dbo.stock_movement', N'U') IS NULL`);
-            lines.push(`BEGIN`);
-            lines.push(`    CREATE TABLE dbo.stock_movement (`);
-            lines.push(`        id BIGINT IDENTITY(1,1) PRIMARY KEY,`);
-            lines.push(`        article_id BIGINT NOT NULL FOREIGN KEY REFERENCES dbo.article(id),`);
-            lines.push(`        movement_type NVARCHAR(20) NOT NULL CHECK (movement_type IN ('RECEIPT', 'DELIVERY', 'CONSUMPTION', 'PRODUCTION', 'TRANSFER', 'ADJUSTMENT')),`);
-            lines.push(`        quantity DECIMAL(18,6) NOT NULL,`);
-            lines.push(`        unit_cost_da DECIMAL(18,6) NOT NULL DEFAULT 0,`);
-            lines.push(`        reference NVARCHAR(100) NULL,`);
-            lines.push(`        warehouse_from NVARCHAR(100) NULL,`);
-            lines.push(`        warehouse_to NVARCHAR(100) NULL,`);
-            lines.push(`        user_id BIGINT NULL,`);
-            lines.push(`        client_operation_id UNIQUEIDENTIFIER UNIQUE,`);
-            lines.push(`        created_at DATETIME2 NOT NULL DEFAULT GETDATE()`);
-            lines.push(`    );`);
-            lines.push(`END;`);
-            lines.push(`GO`);
-            lines.push(``);
             lines.push(`SET XACT_ABORT ON;`);
             lines.push(`BEGIN TRANSACTION;`);
             lines.push(``);
 
-            lines.push(`-- 1. SYNCHRONISATION DES ARTICLES & STOCKS (dbo.article)`);
             appState.items.forEach(item => {
                 const ref = sqlEscape(item.code);
                 const desig = sqlEscape(item.name);
@@ -2885,68 +2799,6 @@
                 lines.push(``);
             });
 
-            lines.push(`-- 2. SYNCHRONISATION DES NOMENCLATURES (dbo.bom_version & dbo.bom_line)`);
-            Object.entries(appState.boms).forEach(([parentCode, bomLines]) => {
-                if (!bomLines || bomLines.length === 0) return;
-                const pRef = sqlEscape(parentCode);
-                const ver = sqlEscape(appState.bomVersions[parentCode] || 'V1.0');
-
-                lines.push(`IF NOT EXISTS (`);
-                lines.push(`    SELECT 1 FROM dbo.bom_version bv`);
-                lines.push(`    INNER JOIN dbo.article a ON a.id = bv.finished_article_id`);
-                lines.push(`    WHERE a.reference = N'${pRef}' AND bv.version = N'${ver}'`);
-                lines.push(`)`);
-                lines.push(`BEGIN`);
-                lines.push(`    INSERT INTO dbo.bom_version (finished_article_id, version, active)`);
-                lines.push(`    SELECT id, N'${ver}', 1 FROM dbo.article WHERE reference = N'${pRef}';`);
-                lines.push(`END;`);
-                lines.push(``);
-
-                bomLines.forEach(bl => {
-                    const cRef = sqlEscape(bl.itemCode);
-                    const q = Number(bl.qty) || 0;
-                    const scrap = Number(bl.scrapRate) || 0;
-
-                    lines.push(`MERGE dbo.bom_line AS target`);
-                    lines.push(`USING (`);
-                    lines.push(`    SELECT bv.id AS bom_version_id, comp.id AS component_article_id, ${q} AS quantity, ${scrap} AS scrap_rate`);
-                    lines.push(`    FROM dbo.bom_version bv`);
-                    lines.push(`    INNER JOIN dbo.article fin ON fin.id = bv.finished_article_id AND fin.reference = N'${pRef}'`);
-                    lines.push(`    INNER JOIN dbo.article comp ON comp.reference = N'${cRef}'`);
-                    lines.push(`    WHERE bv.version = N'${ver}'`);
-                    lines.push(`) AS source`);
-                    lines.push(`ON (target.bom_version_id = source.bom_version_id AND target.component_article_id = source.component_article_id)`);
-                    lines.push(`WHEN MATCHED THEN`);
-                    lines.push(`    UPDATE SET quantity = source.quantity, scrap_rate = source.scrap_rate`);
-                    lines.push(`WHEN NOT MATCHED THEN`);
-                    lines.push(`    INSERT (bom_version_id, component_article_id, quantity, scrap_rate)`);
-                    lines.push(`    VALUES (source.bom_version_id, source.component_article_id, source.quantity, source.scrap_rate);`);
-                    lines.push(``);
-                });
-            });
-
-            if (appState.movements.length > 0) {
-                lines.push(`-- 3. SYNCHRONISATION DES MOUVEMENTS DE STOCK (dbo.stock_movement)`);
-                appState.movements.forEach(m => {
-                    const opId = sqlEscape(m.id || generateUUID());
-                    const aRef = sqlEscape(m.articleCode);
-                    const mType = sqlEscape(m.type);
-                    const qty = Number(m.quantity) || 0;
-                    const cost = Number(m.unitCost) || 0;
-                    const docRef = sqlEscape(m.reference || '');
-                    const wFrom = sqlEscape(m.warehouseFrom || '');
-                    const wTo = sqlEscape(m.warehouseTo || '');
-
-                    lines.push(`IF NOT EXISTS (SELECT 1 FROM dbo.stock_movement WHERE client_operation_id = '${opId}')`);
-                    lines.push(`BEGIN`);
-                    lines.push(`    INSERT INTO dbo.stock_movement (article_id, movement_type, quantity, unit_cost_da, reference, warehouse_from, warehouse_to, client_operation_id, created_at)`);
-                    lines.push(`    SELECT id, N'${mType}', ${qty}, ${cost}, N'${docRef}', N'${wFrom}', N'${wTo}', '${opId}', GETDATE()`);
-                    lines.push(`    FROM dbo.article WHERE reference = N'${aRef}';`);
-                    lines.push(`END;`);
-                    lines.push(``);
-                });
-            }
-
             lines.push(`COMMIT TRANSACTION;`);
             lines.push(`GO`);
 
@@ -2954,9 +2806,6 @@
             showToast(`Script SQL Server généré (${appState.items.length} articles).`, "success");
         }
 
-        // =========================================================================
-        // 9. IMPORT / EXPORT EXCEL (.XLSX) & JSON
-        // =========================================================================
         function parseFrenchNumber(val) {
             if (typeof val === 'number') return val;
             if (val === null || val === undefined) return NaN;
@@ -3016,9 +2865,9 @@
                     const parsed = JSON.parse(e.target.result);
                     const clean = sanitizeState(parsed);
                     Object.assign(appState, clean);
-                    saveState();
+                    saveState(true);
                     renderAll();
-                    showToast(`Sauvegarde restaurée (${appState.items.length} articles).`, "success");
+                    showToast(`Sauvegarde restaurée (${appState.items.length} articles) et envoyée à SQL Server.`, "success");
                 } catch (err) {
                     showToast("Fichier JSON invalide.", "error");
                 }
@@ -3125,9 +2974,9 @@
                         importedCount++;
                     });
 
-                    saveState();
+                    saveState(true);
                     renderAll();
-                    showToast(`${importedCount} article(s) importé(s) / mis à jour avec succès.`, "success");
+                    showToast(`${importedCount} article(s) importé(s) et synchronisé(s) avec SQL Server.`, "success");
                 } catch (err) {
                     console.error(err);
                     showToast("Impossible de lire le fichier Excel/CSV.", "error");
@@ -3220,9 +3069,9 @@
                         count++;
                     });
 
-                    saveState();
+                    saveState(true);
                     renderAll();
-                    showToast(`${count} ligne(s) de nomenclature importée(s).`, "success");
+                    showToast(`${count} ligne(s) de nomenclature importée(s) et synchronisée(s).`, "success");
                 } catch (err) {
                     console.error(err);
                     showToast("Erreur lors de l'import des nomenclatures.", "error");
@@ -3276,9 +3125,6 @@
             showToast("Combinaison optimale exportée en Excel (.xlsx).", "success");
         }
 
-        // =========================================================================
-        // 10. RENDU GLOBAL & DÉMARRAGE
-        // =========================================================================
         function renderAll() {
             const roleSel = document.getElementById('active-role-select');
             if (roleSel) roleSel.value = appState.activeRole;
@@ -3291,9 +3137,15 @@
             renderMovementsTab();
         }
 
-        function initApp() {
-            loadState();
+        async function initApp() {
+            loadStateFromStorage();
             renderAll();
+
+            const loadedFromSql = await loadStateFromSQLServer();
+            if (loadedFromSql) {
+                renderAll();
+                showToast(`Données chargées depuis SQL Server (${appState.items.length} articles).`, 'success');
+            }
 
             document.addEventListener('click', (e) => {
                 const bomWrap = document.getElementById('bom-dropdown-wrapper');
