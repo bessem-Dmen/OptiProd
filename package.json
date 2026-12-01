@@ -1,0 +1,14 @@
+{
+"name": "optiprod-sqlserver-bridge",
+"version": "1.0.0",
+"description": "Passerelle locale OptiProd MRP vers SQL Server Express",
+"main": "server.js",
+"scripts": {
+"start": "node server.js"
+},
+"dependencies": {
+"cors": "^2.8.5",
+"express": "^4.19.2",
+"odbc": "^2.4.9"
+}
+}

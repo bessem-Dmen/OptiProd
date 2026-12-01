@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0f172a">
-    <link rel="manifest" href="http://localhost:3000/manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <title>OptiProd MRP - Gestion Industrielle, BOM & SQL Server</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -62,10 +62,15 @@
 
                 <!-- Sélecteur de Rôle & Actions globales -->
                 <div class="flex flex-wrap items-center gap-2">
+                    <span id="sql-sync-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700" title="État de la source de vérité SQL Server">
+                        <span id="sql-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="sql-sync-status-text">Cache local</span>
+                    </span>
+
                     <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-                        <i class="fa-solid fa-user-shield text-amber-400 mr-1.5"></i>
-                        <span class="text-slate-400 mr-1 hidden sm:inline">Rôle :</span>
-                        <select id="active-role-select" onchange="changeActiveRole(this.value)" class="bg-transparent text-white font-semibold outline-none cursor-pointer">
+                        <i class="fa-solid fa-user-shield text-amber-400 mr-1.5" aria-hidden="true"></i>
+                        <label for="active-role-select" class="text-slate-400 mr-1 hidden sm:inline">Profil :</label>
+                        <select id="active-role-select" aria-label="Profil utilisateur envoyé au serveur" onchange="changeActiveRole(this.value)" class="bg-transparent text-white font-semibold outline-none cursor-pointer">
                             <option value="ADMIN" class="bg-slate-900">ADMIN</option>
                             <option value="PRODUCTION" class="bg-slate-900">PRODUCTION</option>
                             <option value="ACHATS" class="bg-slate-900">ACHATS</option>
@@ -75,14 +80,19 @@
                         </select>
                     </div>
 
-                    <button id="btn-sync-sqlserver" onclick="syncDirectSQLServer()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Envoyer directement vers TAHWEEL-DZ-2\SQLEXPRESS (via passerelle localhost:3000)">
-                        <i class="fa-solid fa-rotate"></i>
+                    <button id="btn-sync-sqlserver" onclick="syncDirectSQLServer()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" aria-label="Synchroniser avec SQL Server" title="Synchroniser avec SQL Server (source de vérité)">
+                        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
                         <span class="hidden md:inline">Sync SQL Server</span>
                         <span class="md:hidden">Sync</span>
                     </button>
 
-                    <button id="btn-install-pwa" onclick="installOptiProdApp()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Installer OptiProd MRP comme application sur ce PC">
-                        <i class="fa-solid fa-window-restore"></i>
+                    <button id="btn-run-tests" onclick="runAutomatedTestsUI()" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold px-2.5 py-2 rounded-lg transition flex items-center gap-1.5" aria-label="Exécuter les tests automatisés MRP et Stock" title="Vérifier les calculs MRP, BOM et stocks">
+                        <i class="fa-solid fa-vial-circle-check" aria-hidden="true"></i>
+                        <span class="hidden xl:inline">Tests</span>
+                    </button>
+
+                    <button id="btn-install-pwa" onclick="installOptiProdApp()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Installer OptiProd MRP comme application">
+                        <i class="fa-solid fa-window-restore" aria-hidden="true"></i>
                         <span class="hidden md:inline">Installer App</span>
                     </button>
 
@@ -92,17 +102,17 @@
                     </button>
 
                     <button onclick="exportBackupJSON()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Télécharger une sauvegarde complète (.json)">
-                        <i class="fa-solid fa-download"></i>
-                        <span class="hidden lg:inline">JSON</span>
-                    </button>
-
-                    <button onclick="triggerImportJSON()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1" title="Restaurer une sauvegarde (.json)">
-                        <i class="fa-solid fa-upload"></i>
+                    <button onclick="triggerImportJSON()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1" aria-label="Restaurer une sauvegarde JSON" title="Restaurer une sauvegarde (.json) avec sauvegarde de secours automatique">
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i>
                     </button>
                     <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)">
 
-                    <button onclick="confirmResetData()" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1" title="Réinitialiser les données (protégé par code de validation)">
-                        <i class="fa-solid fa-rotate-left"></i>
+                    <button id="btn-restore-snapshot" onclick="restorePreImportSnapshot()" class="hidden bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1" aria-label="Annuler la dernière restauration" title="Revenir à l'état juste avant la dernière restauration">
+                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                    </button>
+
+                    <button onclick="confirmResetData()" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1" aria-label="Réinitialiser les données" title="Réinitialiser les données (protégé par code de validation)">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -447,58 +457,65 @@
 
         <!-- ONGLET 5 : MOUVEMENTS & ORDRES DE FABRICATION -->
         <section id="tab-movements" class="tab-content space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-4 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+            <div class="space-y-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
                     <div class="border-b border-slate-100 pb-3">
                         <h2 class="text-base font-bold text-slate-800">Enregistrer un Mouvement</h2>
                         <p class="text-xs text-slate-500">Réception achat, livraison client, transfert ou ajustement</p>
                     </div>
 
                     <form onsubmit="recordManualMovement(event)" class="space-y-3.5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Type de mouvement *</label>
-                            <select id="mov-type" onchange="onMovementTypeChange()" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
-                                <option value="RECEIPT">RECEIPT (Réception / Achat)</option>
-                                <option value="DELIVERY">DELIVERY (Livraison Produit Fini)</option>
-                                <option value="TRANSFER">TRANSFER (Transfert Magasin)</option>
-                                <option value="ADJUSTMENT">ADJUSTMENT (Ajustement / Inventaire)</option>
-                            </select>
-                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-start">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Type de mouvement *</label>
+                                <select id="mov-type" onchange="onMovementTypeChange()" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="RECEIPT">RECEIPT (Réception / Achat)</option>
+                                    <option value="DELIVERY">DELIVERY (Livraison Produit Fini)</option>
+                                    <option value="TRANSFER">TRANSFER (Transfert Magasin)</option>
+                                    <option value="ADJUSTMENT">ADJUSTMENT (Ajustement / Inventaire)</option>
+                                </select>
+                            </div>
 
-                        <div>
-                            <label id="mov-article-label" class="block text-xs font-semibold text-slate-700 mb-1">Articles concernés (Multi-sélection) *</label>
-                            <div class="relative" id="mov-dropdown-wrapper">
-                                <button type="button" onclick="toggleMovDropdown()" class="w-full justify-between bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition flex items-center gap-2">
-                                    <span id="mov-dropdown-btn-label" class="truncate">Choisir un ou plusieurs articles...</span>
-                                    <span class="flex items-center gap-1.5 shrink-0">
-                                        <span id="mov-selected-badge" class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
-                                        <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
-                                    </span>
-                                </button>
+                            <div>
+                                <label id="mov-article-label" class="block text-xs font-semibold text-slate-700 mb-1">Articles concernés (Multi-sélection) *</label>
+                                <div class="relative" id="mov-dropdown-wrapper">
+                                    <button type="button" onclick="toggleMovDropdown()" class="w-full justify-between bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition flex items-center gap-2">
+                                        <span id="mov-dropdown-btn-label" class="truncate">Choisir un ou plusieurs articles...</span>
+                                        <span class="flex items-center gap-1.5 shrink-0">
+                                            <span id="mov-selected-badge" class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                                            <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+                                        </span>
+                                    </button>
 
-                                <div id="mov-dropdown-menu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 z-40 p-3 space-y-2">
-                                    <div class="flex items-center gap-1.5">
-                                        <input type="text" id="mov-dropdown-search" oninput="renderMovDropdownList()" placeholder="Rechercher code ou nom..." class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500">
-                                        <select id="mov-dropdown-cat" onchange="renderMovDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
-                                            <option value="ALL">Toutes cat.</option>
-                                            <option value="MP">MP</option>
-                                            <option value="EMB">EMB</option>
-                                            <option value="SF">SF</option>
-                                            <option value="PF">PF</option>
-                                        </select>
-                                    </div>
-                                    <div id="mov-dropdown-items" class="max-h-52 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
-                                    <div class="flex justify-between pt-1 border-t border-slate-100 text-xs">
-                                        <button type="button" onclick="clearMovementSelection()" class="text-rose-600 hover:underline">Tout effacer</button>
-                                        <button type="button" onclick="toggleMovDropdown()" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-semibold">Valider sélection</button>
+                                    <div id="mov-dropdown-menu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 z-40 p-3 space-y-2">
+                                        <div class="flex items-center gap-1.5">
+                                            <input type="text" id="mov-dropdown-search" oninput="renderMovDropdownList()" placeholder="Rechercher code ou nom..." class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                                            <select id="mov-dropdown-cat" onchange="renderMovDropdownList()" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50 outline-none">
+                                                <option value="ALL">Toutes cat.</option>
+                                                <option value="MP">MP</option>
+                                                <option value="EMB">EMB</option>
+                                                <option value="SF">SF</option>
+                                                <option value="PF">PF</option>
+                                            </select>
+                                        </div>
+                                        <div id="mov-dropdown-items" class="max-h-52 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
+                                        <div class="flex justify-between pt-1 border-t border-slate-100 text-xs">
+                                            <button type="button" onclick="clearMovementSelection()" class="text-rose-600 hover:underline">Tout effacer</button>
+                                            <button type="button" onclick="toggleMovDropdown()" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-semibold">Valider sélection</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Référence Document (BL / BC / OF)</label>
+                                <input type="text" id="mov-ref" placeholder="ex: BL-2026-014" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
                         </div>
 
-                        <div id="mov-selected-lines-list" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
+                        <div id="mov-selected-lines-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-0.5"></div>
 
-                        <div id="mov-warehouses-box" class="hidden grid grid-cols-2 gap-2">
+                        <div id="mov-warehouses-box" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Magasin Source</label>
                                 <input type="text" id="mov-wh-from" value="Magasin Central" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5">
@@ -509,19 +526,16 @@
                             </div>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Référence Document (BL / BC / OF)</label>
-                            <input type="text" id="mov-ref" placeholder="ex: BL-2026-014" class="w-full text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div class="flex justify-end">
+                            <button type="submit" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-6 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Enregistrer le Mouvement</span>
+                            </button>
                         </div>
-
-                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-floppy-disk"></i>
-                            <span>Enregistrer le Mouvement</span>
-                        </button>
                     </form>
                 </div>
 
-                <div class="lg:col-span-8 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
                             <h2 class="text-base font-bold text-slate-800">Journal des Mouvements & Ordres de Fabrication</h2>
@@ -674,9 +688,36 @@
     </div>
 
     <script>
-        const SQL_BRIDGE_URL = 'http://localhost:3000';
-        const STORAGE_KEY = 'optiprod_mrp_v1';
-        const PRODUCT_FAMILIES = ['Ballon enfant', 'Slime', 'Ballon foot'];
+        // =========================================================================
+        // 1. MODULE DE CONFIGURATION D'ENVIRONNEMENT (Sans localhost codé en dur)
+        // =========================================================================
+        const OptiProdConfig = (() => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramBridge = urlParams.get('bridge');
+            if (paramBridge) {
+                try { localStorage.setItem('optiprod_bridge_url', paramBridge.replace(/\/$/, '')); } catch (_) {}
+            }
+            const storedBridge = (() => {
+                try { return localStorage.getItem('optiprod_bridge_url') || ''; } catch (_) { return ''; }
+            })();
+            const isHttpOrigin = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+            const defaultBridge = (window.OPTIPROD_CONFIG && window.OPTIPROD_CONFIG.bridgeUrl)
+                || storedBridge
+                || (isHttpOrigin && window.location.port === '3000' ? window.location.origin : `${window.location.protocol === 'https:' ? 'https:' : 'http:'}//${window.location.hostname || 'localhost'}:3000`);
+
+            return {
+                bridgeUrl: defaultBridge.replace(/\/$/, ''),
+                apiToken: (window.OPTIPROD_CONFIG && window.OPTIPROD_CONFIG.apiToken) || '',
+                storageKey: 'optiprod_mrp_v1',
+                backupSnapshotKey: 'optiprod_mrp_pre_restore_snapshot',
+                productFamilies: ['Ballon enfant', 'Slime', 'Ballon foot'],
+                validCategories: ['MP', 'EMB', 'SF', 'PF', 'CH']
+            };
+        })();
+
+        const SQL_BRIDGE_URL = OptiProdConfig.bridgeUrl;
+        const STORAGE_KEY = OptiProdConfig.storageKey;
+        const PRODUCT_FAMILIES = OptiProdConfig.productFamilies;
 
         const DEFAULT_DATA = {
             activeRole: 'ADMIN',
@@ -775,9 +816,141 @@
                 return;
             }
             if (window.location.origin !== SQL_BRIDGE_URL) {
-                showToast('Ouvrez http://localhost:3000 dans Edge/Chrome puis cliquez sur « ... → Applications → Installer cette page en tant qu\'application ».', 'info');
+                showToast(`Ouvrez ${SQL_BRIDGE_URL} dans Edge/Chrome puis cliquez sur « ... → Applications → Installer cette page en tant qu'application ».`, 'info');
             } else {
                 showToast('Cliquez sur les « ... » en haut à droite d\'Edge/Chrome → Applications → Installer OptiProd MRP.', 'info');
+            }
+        }
+
+        // =========================================================================
+        // 2. MODULE DE VALIDATION MÉTIER (Cycles BOM, Doublons, Intégrité)
+        // =========================================================================
+        const OptiProdValidation = {
+            hasBomCycle(bomsMap, startParent, candidateComp) {
+                if (startParent === candidateComp) return true;
+                const visited = new Set();
+                const stack = [candidateComp];
+                while (stack.length > 0) {
+                    const curr = stack.pop();
+                    if (curr === startParent) return true;
+                    if (visited.has(curr)) continue;
+                    visited.add(curr);
+                    const children = bomsMap[curr] || [];
+                    children.forEach(line => {
+                        if (line && line.itemCode) stack.push(line.itemCode);
+                    });
+                }
+                return false;
+            },
+
+            validateStatePayload(raw) {
+                const errors = [];
+                if (!raw || typeof raw !== 'object') {
+                    return { ok: false, errors: ['Structure JSON invalide.'] };
+                }
+                if (!Array.isArray(raw.items) || raw.items.length === 0) {
+                    errors.push('La liste des articles est vide ou invalide.');
+                }
+                const seen = new Set();
+                (raw.items || []).forEach((it, idx) => {
+                    const code = String(it?.code || '').trim().toUpperCase();
+                    if (!code) {
+                        errors.push(`Ligne article #${idx + 1} : référence manquante.`);
+                    } else if (seen.has(code)) {
+                        errors.push(`Référence en double détectée : ${code}.`);
+                    } else {
+                        seen.add(code);
+                    }
+                    const cat = normalizeCategory(it?.category);
+                    if (!OptiProdConfig.validCategories.includes(cat)) {
+                        errors.push(`Catégorie invalide pour ${code} : ${it?.category}.`);
+                    }
+                    if (Number(it?.stock) < 0 || Number(it?.price) < 0) {
+                        errors.push(`Stock ou prix négatif interdit pour ${code}.`);
+                    }
+                });
+
+                const boms = raw.boms || {};
+                Object.entries(boms).forEach(([parentCode, lines]) => {
+                    if (!seen.has(parentCode)) {
+                        errors.push(`Nomenclature orpheline : le parent ${parentCode} n'existe pas.`);
+                    }
+                    (lines || []).forEach(l => {
+                        if (!seen.has(l.itemCode)) {
+                            errors.push(`Composant inconnu ${l.itemCode} dans la nomenclature de ${parentCode}.`);
+                        }
+                        if (Number(l.qty) <= 0 || Number(l.scrapRate) < 0) {
+                            errors.push(`Quantité ou taux de perte invalide (${parentCode} -> ${l.itemCode}).`);
+                        }
+                        if (this.hasBomCycle(boms, parentCode, l.itemCode)) {
+                            errors.push(`Cycle circulaire détecté dans la nomenclature : ${parentCode} <-> ${l.itemCode}.`);
+                        }
+                    });
+                });
+
+                return { ok: errors.length === 0, errors };
+            }
+        };
+
+        // =========================================================================
+        // 3. MODULE DE PERSISTANCE & SOURCE DE VÉRITÉ (SQL Server vs Cache Local)
+        // =========================================================================
+        function updateSyncStatusUI(state, detail = '') {
+            const dot = document.getElementById('sql-sync-dot');
+            const txt = document.getElementById('sql-sync-status-text');
+            const pill = document.getElementById('sql-sync-status-pill');
+            if (!dot || !txt || !pill) return;
+
+            const configs = {
+                synced: { dot: 'bg-emerald-400', label: 'SQL Server à jour', cls: 'border-emerald-500/40 text-emerald-200' },
+                syncing: { dot: 'bg-sky-400 animate-pulse', label: 'Synchro SQL...', cls: 'border-sky-500/40 text-sky-200' },
+                offline: { dot: 'bg-amber-400', label: 'Mode hors-ligne (Cache)', cls: 'border-amber-500/40 text-amber-200' },
+                error: { dot: 'bg-rose-500', label: 'Échec Synchro SQL', cls: 'border-rose-500/50 text-rose-200' }
+            };
+            const cfg = configs[state] || configs.offline;
+            dot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+            txt.textContent = cfg.label;
+            pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border ${cfg.cls}`;
+            if (detail) pill.title = detail;
+        }
+
+        function createPreRestoreSnapshot() {
+            try {
+                const snapshot = JSON.stringify({
+                    savedAt: new Date().toISOString(),
+                    state: {
+                        activeRole: appState.activeRole,
+                        items: appState.items,
+                        boms: appState.boms,
+                        bomVersions: appState.bomVersions,
+                        mrpPlan: appState.mrpPlan,
+                        movements: appState.movements,
+                        productionOrders: appState.productionOrders
+                    }
+                });
+                localStorage.setItem(OptiProdConfig.backupSnapshotKey, snapshot);
+                document.getElementById('btn-restore-snapshot')?.classList.remove('hidden');
+            } catch (e) {
+                console.warn('Impossible de créer le snapshot pré-restauration:', e);
+            }
+        }
+
+        function restorePreImportSnapshot() {
+            try {
+                const rawSnap = localStorage.getItem(OptiProdConfig.backupSnapshotKey);
+                if (!rawSnap) {
+                    showToast('Aucune sauvegarde de secours récente disponible.', 'warning');
+                    return;
+                }
+                const parsed = JSON.parse(rawSnap);
+                if (!parsed?.state) return;
+                Object.assign(appState, sanitizeState(parsed.state));
+                saveState(true);
+                renderAll();
+                document.getElementById('btn-restore-snapshot')?.classList.add('hidden');
+                showToast(`État précédent restauré (sauvegarde du ${new Date(parsed.savedAt).toLocaleTimeString('fr-FR')}).`, 'success');
+            } catch (e) {
+                showToast('Erreur lors de la récupération de la sauvegarde de secours.', 'error');
             }
         }
 
@@ -889,12 +1062,29 @@
         }
 
         async function loadStateFromSQLServer() {
+            updateSyncStatusUI('syncing', 'Connexion à SQL Server...');
             try {
-                const res = await fetch(`${SQL_BRIDGE_URL}/api/load`);
-                if (!res.ok) return false;
+                const res = await fetch(`${SQL_BRIDGE_URL}/api/load`, {
+                    headers: {
+                        'X-User-Role': appState.activeRole,
+                        ...(OptiProdConfig.apiToken ? { 'X-Api-Token': OptiProdConfig.apiToken } : {})
+                    }
+                });
+                if (!res.ok) {
+                    updateSyncStatusUI('error', `Erreur HTTP ${res.status}`);
+                    return false;
+                }
                 const data = await res.json();
                 if (!data.ok || !Array.isArray(data.items)) {
+                    updateSyncStatusUI('error', data.error || 'Réponse SQL invalide');
                     return false;
+                }
+
+                // Détection de divergence entre le cache local non synchronisé et SQL Server
+                const localDirty = localStorage.getItem('optiprod_local_dirty') === '1';
+                if (localDirty && appState.items.length > 0) {
+                    createPreRestoreSnapshot();
+                    showToast('Conflit détecté : SQL Server fait autorité. Vos modifications locales non envoyées ont été sauvegardées (bouton orange en haut).', 'warning');
                 }
 
                 const clean = sanitizeState({
@@ -907,9 +1097,12 @@
                     productionOrders: appState.productionOrders
                 });
                 Object.assign(appState, clean);
+                localStorage.removeItem('optiprod_local_dirty');
                 saveStateToStorageOnly();
+                updateSyncStatusUI('synced', `Source de vérité SQL Server synchronisée (${new Date().toLocaleTimeString('fr-FR')})`);
                 return true;
             } catch (e) {
+                updateSyncStatusUI('offline', 'Passerelle SQL hors-ligne : travail sur cache local');
                 return false;
             }
         }
@@ -932,6 +1125,7 @@
 
         function saveState(autoSyncSql = true) {
             saveStateToStorageOnly();
+            try { localStorage.setItem('optiprod_local_dirty', '1'); } catch (_) {}
             if (autoSyncSql) {
                 syncDirectSQLServer(true);
             }
@@ -1044,13 +1238,14 @@
         function confirmResetData() {
             openConfirmModal(
                 'Réinitialiser les données (Exercice / Tests)',
-                'Cette action effacera les données courantes pour revenir aux données d\'exemple. Saisissez le code de validation pour autoriser la réinitialisation.',
+                'Cette action effacera les données courantes pour revenir aux données d\'exemple (une sauvegarde de secours sera conservée). Saisissez le code de validation.',
                 () => {
+                    createPreRestoreSnapshot();
                     localStorage.removeItem(STORAGE_KEY);
                     Object.assign(appState, sanitizeState(DEFAULT_DATA));
                     saveState(true);
                     renderAll();
-                    showToast('Données d\'exemple restaurées.', 'info');
+                    showToast('Données d\'exemple restaurées (sauvegarde précédente conservée).', 'info');
                 },
                 '0551'
             );
@@ -1058,6 +1253,7 @@
 
         async function syncDirectSQLServer(silent = false) {
             const btn = document.getElementById('btn-sync-sqlserver');
+            updateSyncStatusUI('syncing', 'Envoi vers SQL Server...');
             if (btn && !silent) {
                 btn.disabled = true;
                 btn.classList.add('opacity-75');
@@ -1065,7 +1261,11 @@
             try {
                 const res = await fetch(`${SQL_BRIDGE_URL}/api/sync`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-Role': appState.activeRole,
+                        ...(OptiProdConfig.apiToken ? { 'X-Api-Token': OptiProdConfig.apiToken } : {})
+                    },
                     body: JSON.stringify({
                         items: appState.items,
                         boms: appState.boms,
@@ -1075,15 +1275,19 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.ok) {
+                    try { localStorage.removeItem('optiprod_local_dirty'); } catch (_) {}
+                    updateSyncStatusUI('synced', `Dernière synchro réussie : ${new Date().toLocaleTimeString('fr-FR')}`);
                     if (!silent) {
                         showToast(`Synchronisé avec SQL Server (${data.syncedArticles} articles, ${data.syncedMovements} mouvements).`, 'success');
                     }
-                } else if (!silent) {
+                } else {
+                    updateSyncStatusUI('error', data.error || 'Échec de synchronisation');
                     showToast(`Erreur SQL Server : ${data.error || 'Échec de synchronisation'}`, 'error');
                 }
             } catch (err) {
+                updateSyncStatusUI('offline', 'Passerelle SQL inaccessible');
                 if (!silent) {
-                    showToast('Passerelle locale (localhost:3000) non démarrée. Lancez demarrer_passerelle.bat.', 'warning');
+                    showToast(`Passerelle SQL (${SQL_BRIDGE_URL}) inaccessible. Modifications conservées en cache local.`, 'warning');
                 }
             } finally {
                 if (btn && !silent) {
@@ -1822,6 +2026,11 @@
 
             if (!compCode || isNaN(qty) || qty <= 0) {
                 showToast('Veuillez saisir une quantité valide > 0.', 'error');
+                return;
+            }
+
+            if (OptiProdValidation.hasBomCycle(appState.boms, parentCode, compCode)) {
+                showToast(`Boucle circulaire interdite : ${compCode} dépend déjà de ${parentCode}.`, 'error');
                 return;
             }
 
@@ -2885,11 +3094,17 @@
             reader.onload = (e) => {
                 try {
                     const parsed = JSON.parse(e.target.result);
+                    const check = OptiProdValidation.validateStatePayload(parsed);
+                    if (!check.ok) {
+                        showToast(`Import JSON refusé : ${check.errors[0]}`, 'error');
+                        return;
+                    }
+                    createPreRestoreSnapshot();
                     const clean = sanitizeState(parsed);
                     Object.assign(appState, clean);
                     saveState(true);
                     renderAll();
-                    showToast(`Sauvegarde restaurée (${appState.items.length} articles) et envoyée à SQL Server.`, "success");
+                    showToast(`Sauvegarde restaurée (${appState.items.length} articles). Sauvegarde précédente conservée.`, "success");
                 } catch (err) {
                     showToast("Fichier JSON invalide.", "error");
                 }
@@ -2956,7 +3171,11 @@
                     }
 
                     let importedCount = 0;
-                    jsonRows.forEach(row => {
+                    const seenInFile = new Set();
+                    const duplicateRefs = [];
+                    const invalidRows = [];
+
+                    jsonRows.forEach((row, rowIdx) => {
                         const keys = Object.keys(row);
                         const findVal = (patterns) => {
                             const k = keys.find(key => patterns.some(p => key.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(p)));
@@ -2966,13 +3185,25 @@
                         const code = String(findVal(['ref', 'code', 'article']) || '').trim().toUpperCase();
                         if (!code) return;
 
+                        if (seenInFile.has(code)) {
+                            duplicateRefs.push(code);
+                            return;
+                        }
+                        seenInFile.add(code);
+
                         const name = String(findVal(['desig', 'nom', 'libelle', 'name']) || code).trim();
-                        const cat = normalizeCategory(findVal(['cat', 'type']));
+                        const rawCat = String(findVal(['cat', 'type']) || 'MP').trim();
+                        const cat = normalizeCategory(rawCat);
                         const rawFam = String(findVal(['famille', 'family', 'gamme']) || '').trim();
                         const fam = cat === 'PF' ? inferProductFamily(name, rawFam) : '';
                         const stockVal = parseFrenchNumber(findVal(['stock', 'qte', 'quantite', 'qty']));
                         const unit = String(findVal(['unit', 'u.m']) || 'Unité').trim();
                         const priceVal = parseFrenchNumber(findVal(['pmp', 'prix', 'cout', 'price', 'cost']));
+
+                        if ((!isNaN(stockVal) && stockVal < 0) || (!isNaN(priceVal) && priceVal < 0)) {
+                            invalidRows.push(`Ligne ${rowIdx + 2} (${code}) : valeur négative`);
+                            return;
+                        }
 
                         const existing = getItemByCode(code);
                         if (existing) {
@@ -2998,7 +3229,11 @@
 
                     saveState(true);
                     renderAll();
-                    showToast(`${importedCount} article(s) importé(s) et synchronisé(s) avec SQL Server.`, "success");
+                    if (duplicateRefs.length > 0 || invalidRows.length > 0) {
+                        showToast(`${importedCount} importé(s), ${duplicateRefs.length} doublon(s) ignoré(s), ${invalidRows.length} ligne(s) invalide(s).`, "warning");
+                    } else {
+                        showToast(`${importedCount} article(s) importé(s) et synchronisé(s) avec SQL Server.`, "success");
+                    }
                 } catch (err) {
                     console.error(err);
                     showToast("Impossible de lire le fichier Excel/CSV.", "error");
@@ -3067,6 +3302,10 @@
 
                         if (!parentCode || !compCode || isNaN(qty) || qty <= 0) return;
 
+                        if (OptiProdValidation.hasBomCycle(appState.boms, parentCode, compCode)) {
+                            return;
+                        }
+
                         if (!getItemByCode(parentCode)) {
                             appState.items.push({ code: parentCode, name: parentCode, category: 'PF', stock: 0, unit: 'Unité', price: 0 });
                             appState.mrpPlan[parentCode] = 0;
@@ -3079,21 +3318,22 @@
                             appState.boms[parentCode] = [];
                             touchedParents.add(parentCode);
                         }
-                        appState.bomVersions[parentCode] = ver || 'V1.0';
 
-                        const existing = appState.boms[parentCode].find(l => l.itemCode === compCode);
-                        if (existing) {
-                            existing.qty = qty;
-                            existing.scrapRate = scrap;
-                        } else {
-                            appState.boms[parentCode].push({ itemCode: compCode, qty, scrapRate: scrap });
-                        }
+                        appState.boms[parentCode].push({
+                            itemCode: compCode,
+                            qty,
+                            scrapRate: scrap
+                        });
+                        appState.bomVersions[parentCode] = ver || 'V1.0';
                         count++;
                     });
 
+                    if (touchedParents.size > 0) {
+                        appState.selectedBomProducts = Array.from(touchedParents);
+                    }
                     saveState(true);
                     renderAll();
-                    showToast(`${count} ligne(s) de nomenclature importée(s) et synchronisée(s).`, "success");
+                    showToast(`${count} ligne(s) de nomenclature importée(s).`, "success");
                 } catch (err) {
                     console.error(err);
                     showToast("Erreur lors de l'import des nomenclatures.", "error");
@@ -3106,20 +3346,30 @@
         function exportMrpCSV() {
             if (typeof XLSX === 'undefined') return;
             const useSf = document.getElementById('mrp-use-sf-stock')?.checked ?? true;
-            const { leafNeeds } = explodeRequirements(appState.mrpPlan, useSf);
+            const activePlan = {};
+            appState.mrpSelectedProducts.forEach(code => {
+                const q = Number(appState.mrpPlan[code]) || 0;
+                if (q > 0) activePlan[code] = q;
+            });
+
+            const { leafNeeds } = explodeRequirements(activePlan, useSf);
             const rows = Object.entries(leafNeeds).map(([code, need]) => {
                 const item = getItemByCode(code);
-                const stock = item ? Number(item.stock) || 0 : 0;
+                const stock = item ? (Number(item.stock) || 0) : 0;
+                const isCharge = item?.category === 'CH';
                 return {
-                    'Reference': code,
-                    'Designation': item ? item.name : code,
+                    'Composant': code,
+                    'Designation': item ? item.name : '',
                     'Categorie': item ? item.category : '',
                     'Besoin_Total': Number(need.toFixed(4)),
-                    'Stock_Actuel': stock,
-                    'Solde': item?.category === 'CH' ? 0 : Number((stock - need).toFixed(4)),
-                    'Unite': item ? item.unit : ''
+                    'Unite': item ? item.unit : '',
+                    'Stock_Dispo': isCharge ? 0 : stock,
+                    'Solde': isCharge ? 0 : Number((stock - need).toFixed(4)),
+                    'PMP_DA': item ? (Number(item.price) || 0) : 0,
+                    'Cout_Total_DA': Number((need * (item ? (Number(item.price) || 0) : 0)).toFixed(2))
                 };
             });
+
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Besoins_MRP');
@@ -3128,18 +3378,19 @@
         }
 
         function exportOptimalCSV() {
-            if (typeof XLSX === 'undefined' || !appState.lastOptimalCombo) return;
-            const rows = Object.entries(appState.lastOptimalCombo.plan)
-                .filter(([, q]) => q > 0)
-                .map(([code, qty]) => {
-                    const item = getItemByCode(code);
-                    return {
-                        'Produit_Fini': code,
-                        'Designation': item ? item.name : code,
-                        'Quantite_Optimale': qty,
-                        'Valeur_DA': qty * (item?.price || 0)
-                    };
-                });
+            if (!appState.lastOptimalCombo || typeof XLSX === 'undefined') return;
+            const rows = Object.entries(appState.lastOptimalCombo.plan).map(([code, qty]) => {
+                const item = getItemByCode(code);
+                const price = item ? (Number(item.price) || 0) : 0;
+                return {
+                    'Produit_Fini': code,
+                    'Designation': item ? item.name : '',
+                    'Quantite_Optimale': qty,
+                    'Unite': item ? item.unit : 'Unité',
+                    'Prix_Unitaire_DA': price,
+                    'Valeur_Totale_DA': Number((qty * price).toFixed(2))
+                };
+            });
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Combinaison_Optimale');
@@ -3147,9 +3398,77 @@
             showToast("Combinaison optimale exportée en Excel (.xlsx).", "success");
         }
 
+        // =========================================================================
+        // 4. SUITE DE TESTS AUTOMATISÉS (MRP, BOM Multi-Niveaux, Cycles & Stocks)
+        // =========================================================================
+        const OptiProdTests = {
+            runAll() {
+                const results = [];
+                const assert = (name, cond) => results.push({ name, passed: Boolean(cond) });
+
+                // Sauvegarde temporaire de l'état courant
+                const backupItems = JSON.parse(JSON.stringify(appState.items));
+                const backupBoms = JSON.parse(JSON.stringify(appState.boms));
+
+                try {
+                    appState.items = [
+                        { code: 'T_M1', name: 'Matière Test', category: 'MP', stock: 100, unit: 'g', price: 10 },
+                        { code: 'T_SF1', name: 'Semi-Fini Test', category: 'SF', stock: 5, unit: 'u', price: 50 },
+                        { code: 'T_PF1', name: 'Produit Fini Test', category: 'PF', stock: 0, unit: 'u', price: 200 }
+                    ];
+                    appState.boms = {
+                        T_SF1: [{ itemCode: 'T_M1', qty: 10, scrapRate: 10 }], // 11 g par SF1
+                        T_PF1: [{ itemCode: 'T_SF1', qty: 2, scrapRate: 0 }]
+                    };
+
+                    // Test 1 : Explosion MRP avec déduction du stock SF (10 PF -> besoin 20 SF - 5 en stock = 15 SF * 11g = 165g)
+                    const resWithSf = explodeRequirements({ T_PF1: 10 }, true);
+                    assert('MRP multi-niveaux avec déduction stock SF (165g)', Math.abs((resWithSf.leafNeeds.T_M1 || 0) - 165) < 1e-6);
+
+                    // Test 2 : Explosion MRP sans déduction stock SF (20 SF * 11g = 220g)
+                    const resNoSf = explodeRequirements({ T_PF1: 10 }, false);
+                    assert('MRP multi-niveaux sans déduction stock SF (220g)', Math.abs((resNoSf.leafNeeds.T_M1 || 0) - 220) < 1e-6);
+
+                    // Test 3 : Détection de cycle circulaire BOM
+                    assert('Détection cycle BOM (T_M1 -> T_PF1)', OptiProdValidation.hasBomCycle(appState.boms, 'T_M1', 'T_PF1') === true);
+                    assert('Absence de faux positif cycle BOM', OptiProdValidation.hasBomCycle(appState.boms, 'T_PF1', 'T_M1') === false);
+
+                    // Test 4 : Validation de doublons d'articles
+                    const dupCheck = OptiProdValidation.validateStatePayload({
+                        items: [
+                            { code: 'A1', category: 'MP', stock: 10, price: 5 },
+                            { code: 'A1', category: 'MP', stock: 20, price: 5 }
+                        ],
+                        boms: {}
+                    });
+                    assert('Rejet des références en double à l\'import', dupCheck.ok === false);
+                } finally {
+                    appState.items = backupItems;
+                    appState.boms = backupBoms;
+                }
+
+                const passedCount = results.filter(r => r.passed).length;
+                return { total: results.length, passed: passedCount, results };
+            }
+        };
+
+        function runAutomatedTestsUI() {
+            const report = OptiProdTests.runAll();
+            if (report.passed === report.total) {
+                showToast(`Tests MRP / BOM / Stock réussis (${report.passed}/${report.total}).`, 'success');
+            } else {
+                const failed = report.results.filter(r => !r.passed).map(r => r.name).join(', ');
+                showToast(`Échec test(s) : ${failed}`, 'error');
+            }
+        }
+
         function renderAll() {
             const roleSel = document.getElementById('active-role-select');
             if (roleSel) roleSel.value = appState.activeRole;
+
+            if (localStorage.getItem(OptiProdConfig.backupSnapshotKey)) {
+                document.getElementById('btn-restore-snapshot')?.classList.remove('hidden');
+            }
 
             renderKpis();
             renderItemsTable();
